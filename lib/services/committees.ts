@@ -40,3 +40,17 @@ export async function getPublicCommittees() {
     return [];
   }
 }
+
+export async function getActiveCommittees() {
+  try {
+    const committees = await prisma.committee.findFirst({
+      where: { status: "ACTIVE" },
+      select: publicCommitteeSelect,
+    });
+
+    return committees;
+  } catch (error) {
+    console.error("Error fetching public committees:", error);
+    return [];
+  }
+}
