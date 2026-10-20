@@ -19,6 +19,7 @@ export const publicCommitteeSelect = {
               name: true,
               email: true,
               image: true,
+              signature:true
             },
           },
         },

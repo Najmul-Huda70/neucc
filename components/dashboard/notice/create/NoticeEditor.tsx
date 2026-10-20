@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { UserCheck, Copy } from "lucide-react";
+import { UserCheck } from "lucide-react";
 
 interface Category {
   id: string;
@@ -24,6 +24,7 @@ interface NoticeFormData {
   approvalText: string;
   signatoryName: string;
   signatoryRole: string;
+  signatorySignature: string | null; // Optional (?) সরিয়ে সরাসরি string | null দিন
 }
 
 interface NoticeEditorProps {

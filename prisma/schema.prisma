@@ -17,6 +17,7 @@ model User {
   email    String  @unique
   password String
   image    String?
+  signature String?
   role     Role    @default(MEMBER)
   status   Status  @default(ACTIVE)
   session String? // for single-session login, store the session ID here

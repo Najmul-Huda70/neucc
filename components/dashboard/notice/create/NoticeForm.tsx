@@ -18,6 +18,19 @@ interface Member {
   userId: string;
   name: string;
   postTitle: string;
+  signature?: string | null;
+}
+
+export interface NoticeFormData {
+  shortName: string;
+  subject: string;
+  content: string;
+  onulipi: string;
+  isApproved: boolean;
+  approvalText: string;
+  signatoryName: string;
+  signatoryRole: string;
+  signatorySignature: string | null;
 }
 
 interface NoticeFormProps {
@@ -32,18 +45,18 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
   const [saving, setSaving] = useState(false);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
 
-  // Notice Form State
-const [formData, setFormData] = useState({
-  shortName: categories[0]?.shortName || "GA",
-  subject: "",
-  content: "",
-  onulipi: "",
-  isApproved: false, // Default false
-  approvalText: "", // Default empty
-  signatoryName: committeeMembers[0]?.name || "",
-  signatoryRole: committeeMembers[0]?.postTitle || "General Secretary",
-});
-  // Dynamic Signatory Member Selection Handler
+  const [formData, setFormData] = useState<NoticeFormData>({
+    shortName: categories[0]?.shortName || "GA",
+    subject: "",
+    content: "",
+    onulipi: "",
+    isApproved: false,
+    approvalText: "",
+    signatoryName: committeeMembers[0]?.name || "",
+    signatoryRole: committeeMembers[0]?.postTitle || "General Secretary",
+    signatorySignature: committeeMembers[0]?.signature || null,
+  });
+
   const handleMemberSelect = (selectedEmail: string) => {
     const member = committeeMembers.find((m) => m.userId === selectedEmail);
     if (member) {
@@ -51,11 +64,12 @@ const [formData, setFormData] = useState({
         ...prev,
         signatoryName: member.name,
         signatoryRole: member.postTitle,
+        signatorySignature: member.signature || null, 
       }));
     }
   };
 
-  // ১. ড্রাফট PDF ডাউনলোড (Puppeteer Engine)
+  // ১. ড্রাফট PDF ডাউনলোড
   const handleDownloadPdf = async () => {
     if (!formData.subject || !formData.content) {
       toast.error("Please fill in the subject and notice content first.");
@@ -69,11 +83,21 @@ const [formData, setFormData] = useState({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           noticeNo: `NEU-CSE-CC/${formData.shortName}/${committeeYear}/DRAFT`,
+          shortName: formData.shortName,
+          committeeYear: committeeYear,
           subject: formData.subject,
-          htmlContent: formData.content,
-          date: new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
+          content: formData.content,
+          onulipi: formData.onulipi,
+          isApproved: formData.isApproved,
+          approvalText: formData.approvalText,
           signatoryName: formData.signatoryName,
           signatoryRole: formData.signatoryRole,
+          signatorySignature: formData.signatorySignature,
+          date: new Date().toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric"
+          })
         }),
       });
 
@@ -95,7 +119,7 @@ const [formData, setFormData] = useState({
     }
   };
 
-  // ২. সেভ এবং পাবলিশ (Database & Cloudinary)
+  // ২. সেভ এবং পাবলিশ
   const handleSaveAndPublish = async () => {
     if (!formData.subject || !formData.content) {
       toast.error("Please complete all required fields.");
@@ -109,11 +133,21 @@ const [formData, setFormData] = useState({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           noticeNo: `NEU-CSE-CC/${formData.shortName}/${committeeYear}/AUTO`,
-           subject: formData.subject,
-          htmlContent: formData.content,
-          date: new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }),
+          shortName: formData.shortName,
+          committeeYear: committeeYear,
+          subject: formData.subject,
+          content: formData.content,
+          onulipi: formData.onulipi,
+          isApproved: formData.isApproved,
+          approvalText: formData.approvalText,
           signatoryName: formData.signatoryName,
           signatoryRole: formData.signatoryRole,
+          signatorySignature: formData.signatorySignature,
+          date: new Date().toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "long",
+            year: "numeric"
+          })
         }),
       });
 
@@ -150,7 +184,7 @@ const [formData, setFormData] = useState({
     <div className="space-y-6">
       <Toaster position="bottom-right" />
 
-      {/* Header Title + Action Buttons in EXACTLY ONE ROW */}
+      {/* Header Title + Action Buttons */}
       <div className="flex flex-row items-center justify-between gap-4 pb-4 whitespace-nowrap overflow-x-auto">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-(--text-primary) flex items-center gap-2">

@@ -2,19 +2,41 @@ import { NextResponse } from "next/server";
 import puppeteer from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
 import fs from "fs";
+import { marked } from "marked";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { noticeNo, subject, htmlContent, date, signatoryName, signatoryRole } = body || {};
 
-    if (!subject || !htmlContent) {
+    // content অথবা htmlContent দুটোকেই হ্যান্ডেল করা হয়েছে
+    const {
+      noticeNo,
+      subject,
+      content,
+      htmlContent,
+      onulipi,
+      isApproved,
+      approvalText,
+      signatoryName,
+      signatoryRole,
+      signatorySignature,
+      date,
+    } = body || {};
+
+    const rawContent = content || htmlContent;
+
+    // 1. Validation Check (Fixes 400 Bad Request Error)
+    if (!subject || !rawContent) {
       return NextResponse.json(
         { success: false, error: "Subject and content are required" },
         { status: 400 }
       );
     }
 
+    // Markdown content-কে HTML-এ রূপান্তর
+    const formattedContent = marked.parse(rawContent);
+
+    // 2. Full HTML Template matching NoticePreview exactly
     const fullHtml = `
       <!DOCTYPE html>
       <html>
@@ -22,62 +44,140 @@ export async function POST(req: Request) {
           <meta charset="utf-8" />
           <script src="https://cdn.tailwindcss.com"></script>
           <style>
-            @page { size: A4; margin: 0; }
-            body { font-family: sans-serif; color: #1a1a1a; }
+            @page {
+              size: A4;
+              margin: 0;
+            }
+            body {
+              font-family: 'Times New Roman', Times, serif;
+              background-color: #ffffff;
+              color: #111827;
+              margin: 0;
+              padding: 0;
+            }
           </style>
         </head>
-        <body class="p-12 bg-white min-h-screen flex flex-col justify-between">
-          <div>
-            <div class="border-b-2 border-emerald-800 pb-4 mb-6 text-center">
-              <h1 class="text-2xl font-bold uppercase text-emerald-950">NEU Computer Club</h1>
-              <p class="text-xs text-gray-600 mt-1">Department of CSE | North East University</p>
-            </div>
-
-            <div class="flex justify-between items-center text-xs font-mono text-gray-700 mb-6 border-b pb-2">
-              <span><strong>Sarok No:</strong> ${noticeNo || "NEU-CSE-CC/GA/2026/DRAFT"}</span>
-              <span><strong>Date:</strong> ${date}</span>
-            </div>
-
-            <div class="mb-6">
-              <h2 class="text-sm font-bold text-gray-900">
-                Subject: <span class="underline decoration-emerald-600">${subject}</span>
-              </h2>
-            </div>
-
-            <div class="text-xs leading-relaxed text-gray-800 space-y-3 prose max-w-none">
-              ${htmlContent}
-            </div>
+        <body class="p-12 min-h-screen flex flex-col justify-between text-xs relative">
+          
+          <!-- Center Watermark Logo -->
+          <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0.08; pointer-events: none; z-index: 0;">
+            <img src="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/image/neucc.jpg" style="width: 320px; height: 320px; object-fit: contain;" />
           </div>
 
-          <div class="pt-12 mt-auto">
-            <div class="flex justify-end">
-              <div class="text-center w-56 border-t border-gray-400 pt-2">
-                <p class="text-xs font-bold text-gray-900">${signatoryName || "Authorized Signatory"}</p>
-                <p class="text-[11px] text-gray-600">${signatoryRole || "Executive Member"}</p>
+          <!-- Main Body Content -->
+          <div style="position: relative; z-index: 10;">
+            <!-- Official Pad Header -->
+            <div style="border-bottom: 2px solid #6b7280; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; text-align: center;">
+              <!-- Left Bengali Text -->
+              <div style="text-align: left; line-height: 1.2;">
+                <h3 style="font-weight: bold; font-size: 13px; margin: 0;">কম্পিউটার ক্লাব</h3>
+                <p style="font-size: 11px; margin: 0; color: #374151;">সিএসই বিভাগ</p>
+                <p style="font-size: 11px; margin: 0; color: #374151;">নেত্রকোনা বিশ্ববিদ্যালয়</p>
+                <p style="font-size: 10px; margin: 0; color: #4b5563;">নেত্রকোনা- ২৪০০</p>
+              </div>
+
+              <!-- Middle Logos -->
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <img src="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/image/Logo-NeU-jpg.jpg" style="height: 50px; object-fit: contain;" />
+                <img src="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/image/neucc.jpg" style="height: 70px; object-fit: contain;" />
+              </div>
+
+              <!-- Right English Text -->
+              <div style="text-align: right; line-height: 1.2;">
+                <h3 style="font-weight: bold; font-size: 13px; margin: 0; text-transform: uppercase;">Computer Club</h3>
+                <p style="font-size: 11px; margin: 0; color: #374151;">CSE Department</p>
+                <p style="font-size: 11px; margin: 0; color: #374151;">Netrokona University</p>
+                <p style="font-size: 10px; margin: 0; color: #4b5563;">Netrokona-2400</p>
               </div>
             </div>
+
+            <!-- Rec No & Date -->
+            <div style="display: flex; justify-content: space-between; font-family: monospace; font-size: 11px; color: #4b5563; margin-bottom: 20px;">
+              <span>Rec. No: ${noticeNo || "NEU-CSE-CC/GA/2026/DRAFT"}</span>
+              <span>Date: ${date || new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}</span>
+            </div>
+
+            <!-- Subject -->
+            <div style="margin-bottom: 20px;">
+              <p style="font-weight: bold; font-size: 14px; margin: 0;">
+                Subject: ${subject}
+              </p>
+            </div>
+
+            <!-- Body Text -->
+            <div style="line-height: 1.6; font-size: 12px; color: #1f2937;">
+              ${formattedContent}
+            </div>
           </div>
+
+          <!-- Bottom Section: Signatory & Onulipi -->
+          <div style="position: relative; z-index: 10; margin-top: 40px;">
+            <div style="display: flex; flex-direction: column; align-items: flex-end;">
+              <div style="width: 210px; text-align: center;">
+                ${
+                  isApproved && approvalText
+                    ? `<p style="font-size: 11px; font-weight: 600; font-style: italic; margin-bottom: 12px; color: #1f2937;">${approvalText}</p>`
+                    : ""
+                }
+                
+                <!-- Digital Signature Image -->
+                <div style="height: 55px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px;">
+                  ${
+                    signatorySignature
+                      ? `<img src="${signatorySignature}" style="max-height: 55px; width: auto; object-fit: contain;" />`
+                      : ""
+                  }
+                </div>
+
+                <p style="font-size: 10px; font-family: monospace; color: #6b7280; margin: 4px 0; border-top: 1px dashed #e5e7eb; padding-top: 2px;">
+                  ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-")}
+                </p>
+
+                <!-- Name & Role -->
+                <div style="border-top: 1px solid #9ca3af; padding-top: 6px;">
+                  <p style="font-weight: bold; font-size: 12px; margin: 0;">${signatoryName || "Authorized Signatory"}</p>
+                  <p style="font-size: 11px; color: #4b5563; margin: 0;">${signatoryRole || "Executive Member"}</p>
+                  <p style="font-size: 10px; color: #065f46; font-weight: 600; margin-top: 2px;">NEU Computer Club</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Onulipi Section -->
+            ${
+              onulipi
+                ? `
+              <div style="margin-top: 24px; font-size: 11px;">
+                <p style="font-weight: bold; color: #111827; margin-bottom: 4px;">Copy for Kind Information and Necessary Action (Not in the order of seniority):</p>
+                <div style="padding-left: 12px; white-space: pre-line; color: #374151; font-family: monospace; line-height: 1.5;">
+                  ${onulipi}
+                </div>
+              </div>
+            `
+                : ""
+            }
+          </div>
+
         </body>
       </html>
     `;
 
+    // 3. Executable Path Handling for Local vs Production (Linux / Serverless)
     const isLocal = process.env.NODE_ENV === "development";
     let executablePath = "";
 
     if (isLocal) {
-      // Brave ব্রাউজার এবং অন্যান্য ব্রাউজারের সম্ভাব্য লোকাল পাথগুলো চেক করা হচ্ছে
       const possiblePaths = [
-        // Brave Browser Paths
         "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
         "C:\\Program Files (x86)\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
         "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
         "/usr/bin/brave-browser",
         "/usr/bin/brave",
-        // Fallback Chrome Paths
         "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
         "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
       ];
 
       executablePath = possiblePaths.find((p) => fs.existsSync(p)) || "";
@@ -86,7 +186,7 @@ export async function POST(req: Request) {
         return NextResponse.json(
           {
             success: false,
-            error: "Brave or Chrome browser was not found on your local system path.",
+            error: "Brave, Chrome or Chromium browser was not found on your local system path.",
           },
           { status: 500 }
         );
@@ -95,6 +195,7 @@ export async function POST(req: Request) {
       executablePath = await chromium.executablePath();
     }
 
+    // 4. Puppeteer Launch
     const browser = await puppeteer.launch({
       args: isLocal ? ["--no-sandbox", "--disable-setuid-sandbox"] : chromium.args,
       defaultViewport: { width: 1280, height: 800 },
@@ -103,7 +204,9 @@ export async function POST(req: Request) {
     });
 
     const page = await browser.newPage();
-    await page.setContent(fullHtml, { waitUntil: "domcontentloaded" });
+    
+    // networkidle0 ব্যবহার করা হয়েছে যাতে Cloudinary-র Signature Image টি শতভাগ লোড হওয়ার পরই PDF তৈরি হয়
+    await page.setContent(fullHtml, { waitUntil: "load" });
 
     const pdfBuffer = await page.pdf({
       format: "A4",

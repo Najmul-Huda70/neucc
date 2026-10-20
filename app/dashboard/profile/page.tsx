@@ -6,6 +6,7 @@ import toast, { Toaster } from "react-hot-toast";
 import GeneralDetailsForm from "@/components/dashboard/profile/GeneralDetailsForm";
 import SecurityForm from "@/components/dashboard/profile/SecurityForm";
 import ProfilePhotoTab from "@/components/dashboard/profile/ProfilePhotoTab";
+import SignatureTab from "@/components/dashboard/profile/SignatureTab"; // Imported SignatureTab
 import ErrorState from "@/components/ui/ErrorState";
 import ProfileSkeleton from "@/components/dashboard/profile/ProfileSkeleton";
 import { Role } from "@/lib/types";
@@ -30,18 +31,18 @@ interface UserProfile {
   email: string;
   role: Role;
   image?: string | null;
+  signature?: string | null;
   status: string;
   createdAt?: string;
   user_posts?: UserPostRelation[];
 }
 
-type TabType = "photo" | "general" | "security";
+type TabType = "photo" | "general" |  "signature" | "security";
 
 const getRoleBadge = (role?: string) => {
   const normalizedRole = role?.toUpperCase();
 
   switch (normalizedRole) {
-    case "SUPER_ADMIN":
     case "ADMIN":
       return {
         icon: <Shield className="w-3.5 h-3.5 text-amber-600" />,
@@ -218,6 +219,18 @@ export default function ProfilePage() {
               >
                 General Details
               </button>
+              {/* Signature Tab Button */}
+              <button
+                type="button"
+                onClick={() => setActiveTab("signature")}
+                className={`py-2 sm:py-3.5 border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                  activeTab === "signature"
+                    ? "border-teal-600 text-teal-700 font-semibold"
+                    : "border-transparent text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                Signature
+              </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("security")}
@@ -254,7 +267,16 @@ export default function ProfilePage() {
                 onError={handleError}
               />
             )}
-
+            {/* Render SignatureTab */}
+            {activeTab === "signature" && (
+              <SignatureTab
+                currentSignature={profile.signature}
+                onUpdateSuccess={() =>
+                  handleUpdateSuccess("Signature updated successfully!")
+                }
+                onError={handleError}
+              />
+            )}
             {activeTab === "security" && (
               <SecurityForm
                 onUpdateSuccess={() =>

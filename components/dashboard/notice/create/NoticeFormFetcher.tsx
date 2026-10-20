@@ -21,11 +21,12 @@ export default async function NoticeFormFetcher() {
               userId: up.user.email,
               name: up.user.name,
               postTitle: post.postTitle,
+              signature: up.user.signature || null,
             }))
           ) || []
       : [];
 
- // Safe Year Extraction (Fixes TS2339 'never[]' error)
+  // Safe Year Extraction
   const rawYear =
     activeCommittee && "year" in activeCommittee
       ? activeCommittee.year
