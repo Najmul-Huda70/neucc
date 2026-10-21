@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import Image from "next/image";
 
 interface NoticeFormData {
+  noticeNo: string; // Sequence e.g., "01"
   shortName: string;
   subject: string;
   content: string;
@@ -12,7 +13,7 @@ interface NoticeFormData {
   approvalText?: string;
   signatoryName: string;
   signatoryRole: string;
-  signatorySignature?: string | null; // Added Signature URL
+  signatorySignature?: string | null;
 }
 
 interface NoticePreviewProps {
@@ -81,15 +82,19 @@ export default function NoticePreview({ formData, committeeYear }: NoticePreview
             </div>
           </div>
 
-          {/* Metadata: Sarok & Date */}
+          {/* Metadata: Dynamic Full Sarok & Current Date */}
           <div className="flex justify-between text-xs font-mono text-gray-600 mb-6 pb-2">
-            <span>Rec. No: NEU-CSE-CC/{formData.shortName}/{committeeYear}/XXXX</span>
+            <span>
+              Rec. No: NEU-CSE-CC/{formData.shortName}/{committeeYear}/{formData.noticeNo || "01"}
+            </span>
 
-            Date: {new Date().toLocaleDateString("en-GB", {
-              day: "2-digit",
-              month: "long",
-              year: "numeric"
-            })}
+            <span>
+              Date: {new Date().toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+              })}
+            </span>
           </div>
 
           {/* Subject */}
@@ -136,7 +141,7 @@ export default function NoticePreview({ formData, committeeYear }: NoticePreview
                   </span>
                 )}
               </div>
-                 {/* Automatic Notice Date */}
+              {/* Automatic Notice Date */}
               <p className="text-[10px] text-gray-500 font-mono mt-1 pt-1 border-t border-dashed border-gray-200 w-full">
                 {new Date().toLocaleDateString("en-GB", {
                   day: "2-digit",

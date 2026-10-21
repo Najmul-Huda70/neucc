@@ -42,6 +42,11 @@ export default function Sidebar({
       href: "/dashboard/sarok",
       roles: ["ADMIN"],
     },
+       {
+      label: "Notice Management",
+      href: "/dashboard/notice",
+      roles: ["ADMIN", "MODERATOR"],
+    },
     {
       label: "Gallery Management",
       href: "/dashboard/gallery",

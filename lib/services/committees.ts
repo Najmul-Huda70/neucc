@@ -41,12 +41,36 @@ export async function getPublicCommittees() {
     return [];
   }
 }
-
+export const activeCommitteeSelect = {
+  committeeId: true,
+  type: true,
+  year: true,
+  status: true,
+  posts: {
+    orderBy: { createdAt: "asc" as const },
+    select: {
+      postId: true,
+      postTitle: true,
+      status: true,
+      user_posts: {
+        select: {
+          user: {
+            select: {
+              userId: true,
+              name: true,
+              signature:true
+            },
+          },
+        },
+      },
+    },
+  },
+};
 export async function getActiveCommittees() {
   try {
     const committees = await prisma.committee.findFirst({
       where: { status: "ACTIVE" },
-      select: publicCommitteeSelect,
+      select: activeCommitteeSelect,
     });
 
     return committees;

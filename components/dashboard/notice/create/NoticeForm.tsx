@@ -22,12 +22,14 @@ interface Member {
 }
 
 export interface NoticeFormData {
+  noticeNo: string;
   shortName: string;
   subject: string;
   content: string;
   onulipi: string;
   isApproved: boolean;
   approvalText: string;
+  signatoryId: string; 
   signatoryName: string;
   signatoryRole: string;
   signatorySignature: string | null;
@@ -46,22 +48,25 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
   const [isPreviewMode, setIsPreviewMode] = useState(false);
 
   const [formData, setFormData] = useState<NoticeFormData>({
+    noticeNo: "01",
     shortName: categories[0]?.shortName || "GA",
     subject: "",
     content: "",
     onulipi: "",
     isApproved: false,
     approvalText: "",
+    signatoryId: committeeMembers[0]?.userId || "", // ⭐️ ডিফল্ট Signatory ID
     signatoryName: committeeMembers[0]?.name || "",
     signatoryRole: committeeMembers[0]?.postTitle || "General Secretary",
     signatorySignature: committeeMembers[0]?.signature || null,
   });
 
-  const handleMemberSelect = (selectedEmail: string) => {
-    const member = committeeMembers.find((m) => m.userId === selectedEmail);
+  const handleMemberSelect = (selectedUserId: string) => {
+    const member = committeeMembers.find((m) => m.userId === selectedUserId);
     if (member) {
       setFormData((prev) => ({
         ...prev,
+        signatoryId: member.userId,
         signatoryName: member.name,
         signatoryRole: member.postTitle,
         signatorySignature: member.signature || null, 
@@ -69,7 +74,7 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
     }
   };
 
-  // ১. ড্রাফট PDF ডাউনলোড
+  // Draft PDF Download Handler
   const handleDownloadPdf = async () => {
     if (!formData.subject || !formData.content) {
       toast.error("Please fill in the subject and notice content first.");
@@ -78,11 +83,13 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
 
     try {
       setDownloading(true);
+      const fullSarokNo = `NEU-CSE-CC/${formData.shortName}/${committeeYear}/${formData.noticeNo || "01"}`;
+
       const response = await fetch("/api/notices/generate-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          noticeNo: `NEU-CSE-CC/${formData.shortName}/${committeeYear}/DRAFT`,
+          noticeNo: fullSarokNo,
           shortName: formData.shortName,
           committeeYear: committeeYear,
           subject: formData.subject,
@@ -96,8 +103,8 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
           date: new Date().toLocaleDateString("en-GB", {
             day: "2-digit",
             month: "long",
-            year: "numeric"
-          })
+            year: "numeric",
+          }),
         }),
       });
 
@@ -107,7 +114,7 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Notice_Draft_${formData.shortName}.pdf`;
+      a.download = `Notice_Draft_${formData.shortName}_${formData.noticeNo}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -119,20 +126,23 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
     }
   };
 
-  // ২. সেভ এবং পাবলিশ
-  const handleSaveAndPublish = async () => {
-    if (!formData.subject || !formData.content) {
-      toast.error("Please complete all required fields.");
+  // Save Notice Handler
+  const handleSave = async () => {
+    if (!formData.subject || !formData.content || !formData.signatoryId) {
+      toast.error("Please complete all required fields including Signatory.");
       return;
     }
 
     try {
       setSaving(true);
+      const fullSarokNo = `NEU-CSE-CC/${formData.shortName}/${committeeYear}/${formData.noticeNo || "01"}`;
+
+      // 1. Generate PDF
       const pdfRes = await fetch("/api/notices/generate-pdf", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          noticeNo: `NEU-CSE-CC/${formData.shortName}/${committeeYear}/AUTO`,
+          noticeNo: fullSarokNo,
           shortName: formData.shortName,
           committeeYear: committeeYear,
           subject: formData.subject,
@@ -146,20 +156,22 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
           date: new Date().toLocaleDateString("en-GB", {
             day: "2-digit",
             month: "long",
-            year: "numeric"
-          })
+            year: "numeric",
+          }),
         }),
       });
 
       if (!pdfRes.ok) throw new Error("PDF Generation failed");
       const pdfBlob = await pdfRes.blob();
 
+      // 2. Prepare FormData payload for API
       const bodyData = new FormData();
-      bodyData.append("file", pdfBlob, `Notice_${formData.shortName}.pdf`);
+      bodyData.append("file", pdfBlob, `Notice_${formData.shortName}_${formData.noticeNo}.pdf`);
       bodyData.append("subject", formData.subject);
-      bodyData.append("content", formData.content);
       bodyData.append("shortName", formData.shortName);
-
+      bodyData.append("signatoryId", formData.signatoryId);
+      console.log(bodyData);
+      // 3. Post to Notice API
       const saveRes = await fetch("/api/notices", {
         method: "POST",
         body: bodyData,
@@ -168,13 +180,13 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
       const json = await saveRes.json();
 
       if (saveRes.ok && json.success) {
-        toast.success("Notice Published and saved successfully!");
+        toast.success("Notice saved successfully as draft!");
         router.push("/dashboard/notice");
       } else {
-        toast.error(json.error || "Failed to publish notice.");
+        toast.error(json.error || "Failed to save notice.");
       }
-    } catch {
-      toast.error("An error occurred during publishing.");
+    } catch (error) {
+      toast.error("An error occurred during saving.");
     } finally {
       setSaving(false);
     }
@@ -228,10 +240,10 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
             type="button"
             variant="primary"
             size="sm"
-            onClick={handleSaveAndPublish}
+            onClick={handleSave}
             isLoading={saving}
           >
-            <Save size={15} /> Save & Publish
+            <Save size={15} /> Save
           </Button>
         </div>
       </div>
@@ -243,6 +255,7 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
           setFormData={setFormData}
           categories={categories}
           committeeMembers={committeeMembers}
+          committeeYear={committeeYear}
           onMemberSelect={handleMemberSelect}
         />
       ) : (

@@ -8,7 +8,6 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
 
-    // content অথবা htmlContent দুটোকেই হ্যান্ডেল করা হয়েছে
     const {
       noticeNo,
       subject,
@@ -25,7 +24,7 @@ export async function POST(req: Request) {
 
     const rawContent = content || htmlContent;
 
-    // 1. Validation Check (Fixes 400 Bad Request Error)
+    // 1. Validation Check
     if (!subject || !rawContent) {
       return NextResponse.json(
         { success: false, error: "Subject and content are required" },
@@ -93,7 +92,7 @@ export async function POST(req: Request) {
 
             <!-- Rec No & Date -->
             <div style="display: flex; justify-content: space-between; font-family: monospace; font-size: 11px; color: #4b5563; margin-bottom: 20px;">
-              <span>Rec. No: ${noticeNo || "NEU-CSE-CC/GA/2026/DRAFT"}</span>
+              <span>Rec. No: ${noticeNo || "NEU-CSE-CC/GA/2026/01"}</span>
               <span>Date: ${date || new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" })}</span>
             </div>
 
@@ -161,7 +160,7 @@ export async function POST(req: Request) {
       </html>
     `;
 
-    // 3. Executable Path Handling for Local vs Production (Linux / Serverless)
+    // 3. Executable Path Handling
     const isLocal = process.env.NODE_ENV === "development";
     let executablePath = "";
 
@@ -205,7 +204,7 @@ export async function POST(req: Request) {
 
     const page = await browser.newPage();
     
-    // networkidle0 ব্যবহার করা হয়েছে যাতে Cloudinary-র Signature Image টি শতভাগ লোড হওয়ার পরই PDF তৈরি হয়
+    // networkidle0 ব্যবহার করা হয়েছে যাতে ইমেজ ও অ্যাসেটগুলো ১০০% লোড হয়
     await page.setContent(fullHtml, { waitUntil: "load" });
 
     const pdfBuffer = await page.pdf({

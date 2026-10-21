@@ -227,19 +227,18 @@ model Sarok {
 }
 model Notice {
   noticeId      String   @id @default(uuid())
-  noticeNo      String   @unique // যেমন: NEU-CSE-CC/GA/2026/01
-  subject       String   // নোটিশের বিষয়
+  subject       String   // নোটিশের বিষয়
   shortName     String   // Category-র shortName (যেমন: GA, EM)
-  committeeId   String   // কোন কমিটির অধীনে নোটিশটি দেওয়া হচ্ছে
+  committeeId   String   // Committee ID
   signatoryId   String   // যিনি নোটিশ জারি করেছেন (Committee Member ID)
-  isPublic      Boolean  @default(true)
-  noticeFileUrl String?  // Cloudinary PDF URL
+  noticeUrl     String?  // নোটিশের PDF ফাইলের লিঙ্ক
+  isSignatoryApproved Boolean  @default(false) // নোটিশটি কি স্বাক্ষরকারীর দ্বারা অনুমোদিত হয়েছে?
+  isPublic      Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt  
 
   committee     Committee @relation(fields: [committeeId], references: [committeeId], onDelete: Cascade)
   sarok      Sarok  @relation(fields: [shortName], references: [shortName], onDelete: Cascade)
-
   @@map("notices")
 }
 // ─────────────────────────────────────────────
