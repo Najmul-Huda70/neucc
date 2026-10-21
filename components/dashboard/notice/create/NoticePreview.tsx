@@ -4,14 +4,16 @@ import ReactMarkdown from "react-markdown";
 import Image from "next/image";
 
 interface NoticeFormData {
+  noticeNo: string; // Sequence e.g., "01"
   shortName: string;
   subject: string;
   content: string;
   onulipi?: string;
-  isApproved?: boolean;       // Added for Approval Check
-  approvalText?: string;     // Added for Approval Statement Text
+  isApproved?: boolean;
+  approvalText?: string;
   signatoryName: string;
   signatoryRole: string;
+  signatorySignature?: string | null;
 }
 
 interface NoticePreviewProps {
@@ -80,17 +82,19 @@ export default function NoticePreview({ formData, committeeYear }: NoticePreview
             </div>
           </div>
 
-          {/* Metadata: Sarok & Date */}
+          {/* Metadata: Dynamic Full Sarok & Current Date */}
           <div className="flex justify-between text-xs font-mono text-gray-600 mb-6 pb-2">
-            <span>Rec. No: NEU-CSE-CC/{formData.shortName}/{committeeYear}/XXXX</span>
-            {/* Automatic Notice Date in 'DD Month YYYY' format */}
+            <span>
+              Rec. No: NEU-CSE-CC/{formData.shortName}/{committeeYear}/{formData.noticeNo || "01"}
+            </span>
 
-            Date: {new Date().toLocaleDateString("en-GB", {
-              day: "2-digit",
-              month: "long",
-              year: "numeric"
-            })}
-
+            <span>
+              Date: {new Date().toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+              })}
+            </span>
           </div>
 
           {/* Subject */}
@@ -115,23 +119,38 @@ export default function NoticePreview({ formData, committeeYear }: NoticePreview
         <div className="relative z-10 space-y-6 pt-12">
           {/* Signatory Footer & Approval */}
           <div className="flex flex-col items-end">
-            <div className="w-52 text-center">
+            <div className="w-52 text-center flex flex-col items-center">
               {/* 1. Approval Statement Top Level */}
               {formData.isApproved && formData.approvalText && (
-                <p className="text-[11px] font-semibold text-gray-800 italic mb-12">
+                <p className="text-[11px] font-semibold text-gray-800 italic mb-4">
                   {formData.approvalText}
                 </p>
               )}
-              {/* Automatic Notice Date in 'DD Month YYYY' format */}
-              <p className="text-[10px] text-gray-500 font-mono mt-1 pt-1 border-t border-dashed border-gray-200">
+
+              {/* 2. DIGITAL SIGNATURE IMAGE DISPLAY */}
+              <div className="h-14 w-40 relative flex items-center justify-center my-1">
+                {formData.signatorySignature ? (
+                  <img
+                    src={formData.signatorySignature}
+                    alt="Digital Signature"
+                    className="max-h-14 w-auto object-contain"
+                  />
+                ) : (
+                  <span className="text-[10px] text-gray-400 italic">
+                    [ No Digital Signature Uploaded ]
+                  </span>
+                )}
+              </div>
+              {/* Automatic Notice Date */}
+              <p className="text-[10px] text-gray-500 font-mono mt-1 pt-1 border-t border-dashed border-gray-200 w-full">
                 {new Date().toLocaleDateString("en-GB", {
                   day: "2-digit",
                   month: "2-digit",
                   year: "numeric"
                 }).replace(/\//g, "-")}
               </p>
-              {/* 2. Signature Border, Name & Auto Date */}
-              <div className="border-t border-gray-400 pt-2">
+              {/* 3. Signature Border, Name & Auto Date */}
+              <div className="border-t border-gray-400 pt-1.5 w-full">
                 <p className="font-bold text-gray-900 text-xs">
                   {formData.signatoryName || "Authorized Signatory"}
                 </p>

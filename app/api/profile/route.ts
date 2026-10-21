@@ -33,7 +33,6 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
     }
 
-    // হেলপার ফাংশন থেকে ফেচ করা হচ্ছে
     const userProfile = await getUserProfile(yearUser.userId);
 
     if (!userProfile) {
@@ -62,8 +61,12 @@ export async function PATCH(req: Request) {
     const email = formData.get("email") as string | null;
     const currentPassword = formData.get("currentPassword") as string | null;
     const newPassword = formData.get("newPassword") as string | null;
+    
     const imageFile = formData.get("image") as File | null;
     const removeImage = formData.get("removeImage") === "true";
+    
+    const signatureFile = formData.get("signature") as File | null;
+    const removeSignature = formData.get("removeSignature") === "true";
 
     const existingUser = await prisma.user.findUnique({
       where: { userId: yearUser.userId },
@@ -78,12 +81,12 @@ export async function PATCH(req: Request) {
       email?: string;
       password?: string;
       image?: string | null;
+      signature?: string | null;
     } = {};
 
     if (name) updateData.name = name.trim();
     if (email) updateData.email = email.trim().toLowerCase();
 
-    // 1. Passordendring
     if (newPassword) {
       if (!currentPassword) {
         return NextResponse.json(
@@ -106,24 +109,20 @@ export async function PATCH(req: Request) {
       updateData.password = await bcrypt.hash(newPassword, 10);
     }
 
-    // 2. ইমেজ হ্যান্ডলিং
+    // Profile Image Handling
     if (removeImage) {
-      // যদি আগের কোনো ইমেজ থেকে থাকে, Cloudinary থেকে ডিলিট করে দেয়া
       if (existingUser.image) {
         const publicId = extractPublicId(existingUser.image);
         if (publicId) await deleteImage(publicId);
       }
       updateData.image = null;
     } else if (imageFile && imageFile.size > 0) {
-      // Step A: File কে Base64 Data URI তে কনভার্ট করা (যেহেতু uploadImage শুধু string এক্সেপ্ট করে)
       const arrayBuffer = await imageFile.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
       const base64Image = `data:${imageFile.type};base64,${buffer.toString("base64")}`;
 
-      // Step B: নতুন ইমেজ Cloudinary তে আপলোড করা
       const uploadedImageUrl = await uploadImage(base64Image, "profile_images");
 
-      // Step C: আপলোড সফল হলে পুরানো পিকচারটি Cloudinary থেকে মুছে ফেলা (Clean up)
       if (existingUser.image) {
         const publicId = extractPublicId(existingUser.image);
         if (publicId) await deleteImage(publicId);
@@ -132,7 +131,28 @@ export async function PATCH(req: Request) {
       updateData.image = uploadedImageUrl;
     }
 
-    // 3. Oppdatering i databasen
+    // Digital Signature Handling (Standard Upload without bg_remove error)
+    if (removeSignature) {
+      if (existingUser.signature) {
+        const publicId = extractPublicId(existingUser.signature);
+        if (publicId) await deleteImage(publicId);
+      }
+      updateData.signature = null;
+    } else if (signatureFile && signatureFile.size > 0) {
+      const arrayBuffer = await signatureFile.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      const base64Signature = `data:${signatureFile.type};base64,${buffer.toString("base64")}`;
+
+      const uploadedSignatureUrl = await uploadImage(base64Signature, "signature_images");
+
+      if (existingUser.signature) {
+        const publicId = extractPublicId(existingUser.signature);
+        if (publicId) await deleteImage(publicId);
+      }
+
+      updateData.signature = uploadedSignatureUrl;
+    }
+
     const updatedUser = await prisma.user.update({
       where: { userId: yearUser.userId },
       data: updateData,

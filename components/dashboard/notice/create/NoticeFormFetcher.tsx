@@ -18,22 +18,21 @@ export default async function NoticeFormFetcher() {
           ?.filter((post) => post.status === "ACTIVE")
           .flatMap((post) =>
             post.user_posts.map((up) => ({
-              userId: up.user.email,
+              userId: up.user.userId, 
               name: up.user.name,
               postTitle: post.postTitle,
+              signature: up.user.signature || null,
             }))
           ) || []
       : [];
 
- // Safe Year Extraction (Fixes TS2339 'never[]' error)
+  // Safe Year Extraction
   const rawYear =
     activeCommittee && "year" in activeCommittee
       ? activeCommittee.year
       : null;
 
-  const committeeYear = rawYear
-    ? rawYear
-    : new Date().getFullYear();
+  const committeeYear = rawYear ? rawYear : new Date().getFullYear();
 
   return (
     <NoticeForm

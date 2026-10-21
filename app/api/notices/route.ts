@@ -1,0 +1,97 @@
+import { NextResponse } from "next/server";
+import { verifyRole } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { v2 as cloudinary } from "cloudinary";
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
+export async function POST(req: Request) {
+  try {
+    // ১. Role Verification (ADMIN এবং MODERATOR অনুমতি পাবে)
+    const auth = await verifyRole(["ADMIN", "MODERATOR"]);
+
+    if (!auth.isAuthorized) {
+      return NextResponse.json(
+        { success: false, error: auth.message },
+        { status: auth.status }
+      );
+    }
+
+    // ২. FormData থেকে ফিল্ডগুলো বের করা
+    const formData = await req.formData();
+    const file = formData.get("file") as Blob | null;
+    const subject = formData.get("subject") as string;
+    const shortName = formData.get("shortName") as string;
+    const signatoryId = formData.get("signatoryId") as string;
+    // ৩. ভ্যালিডেশন চেক (স্কিমা অনুযায়ী প্রয়োজনীয় ফিল্ডসমূহ)
+    if (!file || !subject || !shortName || !signatoryId) {
+      return NextResponse.json(
+        { success: false, error: "Missing required fields (file, subject, shortName, or signatoryId)." },
+        { status: 400 }
+      );
+    }
+
+    // ৪. সক্রিয় কমিটি খুঁজে বের করা
+    const activeCommittee = await prisma.committee.findFirst({
+      where: { status: "ACTIVE" },
+    });
+
+    if (!activeCommittee) {
+      return NextResponse.json(
+        { success: false, error: "No active committee found." },
+        { status: 400 }
+      );
+    }
+
+    // ৫. Cloudinary-তে PDF ফাইল আপলোড
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    const uploadResult: any = await new Promise((resolve, reject) => {
+      cloudinary.uploader.upload_stream(
+        {
+          resource_type: "raw",
+          folder: "neu-cc-notices",
+          format: "pdf",
+          type: "upload",
+          access_mode: "public",
+        },
+        (error, result) => {
+          if (error) reject(error);
+          else resolve(result);
+        }
+      ).end(buffer);
+    });
+
+    const noticeUrl = uploadResult.secure_url;
+
+    // ৬. প্রিসমা স্কিমা অনুযায়ী ডাটাবেজে সেভ করা
+    const newNotice = await prisma.notice.create({
+      data: {
+        subject,
+        shortName,
+        committeeId: activeCommittee.committeeId,
+        signatoryId,
+        noticeUrl,
+        isSignatoryApproved: false, // ডিফল্ট ড্রাফট
+        isPublic: false,            // ডিফল্ট প্রাইভেট/আনপাবলিশড
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Notice saved successfully as draft!",
+      data: newNotice,
+    });
+  } catch (error: any) {
+    console.error("Notice POST Error:", error);
+    return NextResponse.json(
+      { success: false, error: error.message || "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+}

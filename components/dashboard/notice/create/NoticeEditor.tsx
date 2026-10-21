@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { UserCheck, Copy } from "lucide-react";
+import { UserCheck } from "lucide-react";
 
 interface Category {
   id: string;
@@ -15,15 +15,18 @@ interface Member {
   postTitle: string;
 }
 
-interface NoticeFormData {
+export interface NoticeFormData {
+  noticeNo: string;
   shortName: string;
   subject: string;
   content: string;
   onulipi: string;
   isApproved: boolean;
   approvalText: string;
+  signatoryId: string; 
   signatoryName: string;
   signatoryRole: string;
+  signatorySignature: string | null;
 }
 
 interface NoticeEditorProps {
@@ -31,7 +34,8 @@ interface NoticeEditorProps {
   setFormData: React.Dispatch<React.SetStateAction<NoticeFormData>>;
   categories: Category[];
   committeeMembers: Member[];
-  onMemberSelect: (selectedEmail: string) => void;
+  committeeYear: number | string;
+  onMemberSelect: (selectedUserId: string) => void;
 }
 
 export default function NoticeEditor({
@@ -39,20 +43,17 @@ export default function NoticeEditor({
   setFormData,
   categories,
   committeeMembers,
+  committeeYear,
   onMemberSelect,
 }: NoticeEditorProps) {
-  // Auto-resize refs for Textareas
   const contentRef = useRef<HTMLTextAreaElement>(null);
   const onulipiRef = useRef<HTMLTextAreaElement>(null);
-
-  // Auto adjust textarea height based on content
   const adjustHeight = (element: HTMLTextAreaElement | null) => {
     if (element) {
       element.style.height = "auto";
       element.style.height = `${element.scrollHeight}px`;
     }
   };
-
   useEffect(() => {
     adjustHeight(contentRef.current);
   }, [formData.content]);
@@ -75,7 +76,9 @@ export default function NoticeEditor({
           </label>
           <select
             value={formData.shortName}
-            onChange={(e) => setFormData((prev) => ({ ...prev, shortName: e.target.value }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, shortName: e.target.value }))
+            }
             className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) px-3 py-2.5 text-xs text-(--text-primary) outline-none focus:ring-2 focus:ring-(--focus-ring)"
           >
             {categories.map((cat) => (
@@ -86,22 +89,43 @@ export default function NoticeEditor({
           </select>
         </div>
 
-        {/* Subject Title */}
+        {/* Notice Sequence Number Field */}
         <div>
           <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
-            Subject Title
+            Notice No
           </label>
-          <input
-            type="text"
-            placeholder="e.g. Executive Committee Meeting Notice"
-            value={formData.subject}
-            onChange={(e) => setFormData((prev) => ({ ...prev, subject: e.target.value }))}
-            className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) px-3 py-2.5 text-xs text-(--text-primary) outline-none focus:ring-2 focus:ring-(--focus-ring)"
-          />
+          <div className="flex items-center rounded-xl border border-(--border-color) bg-(--bg-app) overflow-hidden focus-within:ring-2 focus-within:ring-(--focus-ring)">
+            <span className="px-3 py-2.5 text-xs font-mono text-(--text-secondary) bg-(--card-bg) border-r border-(--border-color) whitespace-nowrap select-none">
+              NEU-CSE-CC/{formData.shortName}/{committeeYear}/
+            </span>
+            <input
+              type="text"
+              placeholder="01"
+              value={formData.noticeNo}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, noticeNo: e.target.value }))
+              }
+              className="w-full bg-transparent px-3 py-2.5 text-xs font-mono font-bold text-(--text-primary) outline-none"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Notice Content Markdown (No Scrollbar, Auto Grow) */}
+      {/* Subject Title */}
+      <div>
+        <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
+          Subject Title
+        </label>
+        <input
+          type="text"
+          placeholder="e.g. Executive Committee Meeting Notice"
+          value={formData.subject}
+          onChange={(e) => setFormData((prev) => ({ ...prev, subject: e.target.value }))}
+          className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) px-3 py-2.5 text-xs text-(--text-primary) outline-none focus:ring-2 focus:ring-(--focus-ring)"
+        />
+      </div>
+
+      {/* Notice Body */}
       <div>
         <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
           Notice Body (Supports Markdown)
@@ -116,10 +140,10 @@ export default function NoticeEditor({
         />
       </div>
 
-      {/* Onulipi / Copy Section (No Scrollbar, Auto Grow) */}
+      {/* Onulipi / Copy Section */}
       <div>
         <label className="block text-xs font-semibold mb-1 text-(--text-secondary) flex items-center gap-1.5">
-        Copy for Kind Information and Necessary Action
+          Copy for Kind Information and Necessary Action
         </label>
         <textarea
           ref={onulipiRef}
@@ -131,7 +155,7 @@ export default function NoticeEditor({
         />
       </div>
 
-      {/* Approval Toggle & Text Input */}
+      {/* Approval Toggle */}
       <div className="p-4 rounded-xl border border-(--border-color) bg-(--bg-app) space-y-3">
         <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-semibold text-(--text-primary)">
           <input
@@ -172,6 +196,7 @@ export default function NoticeEditor({
             <UserCheck size={14} className="text-emerald-600" /> Select Signatory Member (Active Committee)
           </label>
           <select
+            value={formData.signatoryId} // ⭐️ বর্তমান সিলেক্টেড ইউজার আইডি বাইন্ড করা হলো
             onChange={(e) => onMemberSelect(e.target.value)}
             className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) px-3 py-2.5 text-xs text-(--text-primary) outline-none focus:ring-2 focus:ring-(--focus-ring)"
           >

@@ -7,6 +7,7 @@ export const userProfileSelect = {
   email: true,
   role: true,
   image: true,
+  signature: true,
   status: true,
   user_posts: {
     select: {
