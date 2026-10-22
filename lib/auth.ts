@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { jwtVerify } from "jose";
 import { Role } from "@/lib/types";
-
+import { prisma } from "./prisma";
+import { cache } from "react";
 export async function verifyRole(allowedRoles: Role[]) {
   try {
     const cookieStore = await cookies();
@@ -40,3 +41,42 @@ export async function verifyRole(allowedRoles: Role[]) {
     };
   }
 }
+
+export type CurrentUser = {
+  userId: string;
+  name: string;
+  role: Role;
+};
+
+// cache() er karone ekta request e jotobar call koro, token verify ar DB lookup ekbarই hobe
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("token")?.value;
+    if (!token) return null;
+
+    const secret = new TextEncoder().encode(
+      process.env.JWT_SECRET || "your-secret-key"
+    );
+    const { payload } = await jwtVerify(token, secret);
+
+    const userId = (payload.userId ?? payload.sub) as string | undefined;
+    const role = payload.role as Role | undefined;
+    if (!userId || !role) return null;
+
+    // Token e name thakle DB call lagbe na (header instant thake)
+    let name = payload.name as string | undefined;
+    if (!name) {
+      const user = await prisma.user.findUnique({
+        where: { userId },
+        select: { name: true },
+      });
+      if (!user) return null; // user delete hoye gele
+      name = user.name;
+    }
+
+    return { userId, name, role };
+  } catch {
+    return null; // invalid / expired token
+  }
+});

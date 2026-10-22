@@ -1,10 +1,86 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { ExternalLink, LogOut, Menu, User, X } from "lucide-react";
-import { SidebarProps, NavLink } from "@/lib/types";
+import {
+  LayoutDashboard,
+  Users,
+  UserCog,
+  CalendarDays,
+  Landmark,
+  Megaphone,
+  Images,
+  Handshake,
+  Mail,
+  Settings,
+  UserRound,
+  LogOut,
+  ChevronsUpDown,
+  Menu,
+  X,
+  ExternalLink,
+  type LucideIcon,
+} from "lucide-react";
+import { SidebarProps } from "@/lib/types";
+
+type Role = "ADMIN" | "MODERATOR" | "MEMBER";
+
+type Item = {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  roles: Role[];
+};
+
+type Group = {
+  title?: string;
+  items: Item[];
+};
+
+const ALL: Role[] = ["ADMIN", "MODERATOR", "MEMBER"];
+const STAFF: Role[] = ["ADMIN", "MODERATOR"];
+
+// Short labels, grouped by what the user is doing.
+const NAV_GROUPS: Group[] = [
+  {
+    items: [
+      { label: "Overview", href: "/dashboard", icon: LayoutDashboard, roles: ALL },
+    ],
+  },
+  {
+    title: "People",
+    items: [
+      { label: "Committees", href: "/dashboard/committees", icon: Users, roles: ["ADMIN"] },
+      { label: "Users", href: "/dashboard/users", icon: UserCog, roles: ["ADMIN"] },
+    ],
+  },
+  {
+    title: "Content",
+    items: [
+      { label: "Events", href: "/dashboard/events", icon: CalendarDays, roles: STAFF },
+      { label: "Notices", href: "/dashboard/notice", icon: Megaphone, roles: STAFF },
+      { label: "Gallery", href: "/dashboard/gallery", icon: Images, roles: STAFF },
+      { label: "Sponsors", href: "/dashboard/sponsors", icon: Handshake, roles: STAFF },
+      { label: "Sarok", href: "/dashboard/sarok", icon: Landmark, roles: ["ADMIN"] },
+      { label: "Messages", href: "/dashboard/messages", icon: Mail, roles: ["ADMIN"] },
+    ],
+  },
+  {
+    title: "Account",
+    items: [
+      { label: "Profile", href: "/dashboard/profile", icon: UserRound, roles: ALL },
+      { label: "Settings", href: "/dashboard/system-settings", icon: Settings, roles: ["ADMIN"] },
+    ],
+  },
+];
+
+const ROLE_LABEL: Record<Role, string> = {
+  ADMIN: "Admin",
+  MODERATOR: "Moderator",
+  MEMBER: "Member",
+};
 
 export default function Sidebar({
   isSidebarOpen,
@@ -15,64 +91,42 @@ export default function Sidebar({
   const pathname = usePathname();
   const router = useRouter();
 
-  // Role-based Nav Links (Matching Prisma Schema Roles)
-  const dashboardNavLinks: NavLink[] = [
-    {
-      label: "Overview",
-      href: "/dashboard",
-      roles: ["ADMIN", "MODERATOR", "MEMBER"],
-    },
-    {
-      label: "Committee Management",
-      href: "/dashboard/committees",
-      roles: ["ADMIN"],
-    },
-    {
-      label: "User Management",
-      href: "/dashboard/users",
-      roles: ["ADMIN"],
-    },
-    {
-      label: "Events Management",
-      href: "/dashboard/events",
-      roles: ["ADMIN", "MODERATOR"],
-    },
-    {
-      label: "Sarok Management",
-      href: "/dashboard/sarok",
-      roles: ["ADMIN"],
-    },
-       {
-      label: "Notice Management",
-      href: "/dashboard/notice",
-      roles: ["ADMIN", "MODERATOR"],
-    },
-    {
-      label: "Gallery Management",
-      href: "/dashboard/gallery",
-      roles: ["ADMIN", "MODERATOR"],
-    },
-    {
-      label: "Sponsors Management",
-      href: "/dashboard/sponsors",
-      roles: ["ADMIN", "MODERATOR"],
-    },
-    {
-      label: "Messages",
-      href: "/dashboard/messages",
-      roles: ["ADMIN"],
-    },
-    {
-      label:" System Settings",
-      href: "/dashboard/system-settings",
-      roles: ["ADMIN"],
-    },
-    {
-      label: "Profile Settings",
-      href: "/dashboard/profile",
-      roles: ["ADMIN", "MODERATOR", "MEMBER"],
-    },
-  ];
+  const userName = user?.name || "User";
+  const userEmail = user?.email || "";
+  const userImage = user?.image || null;
+  const initial = userName.trim().charAt(0).toUpperCase();
+
+  // User menu (profile + sign out)
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
+
+  // Close the mobile drawer with Escape.
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isSidebarOpen, setIsSidebarOpen]);
 
   const handleLogout = async () => {
     try {
@@ -83,243 +137,246 @@ export default function Sidebar({
     router.push("/login");
     router.refresh();
   };
-  // Safe user variables with fallback
-  const userName = user?.name || "User";
-  const userEmail = user?.email || "";
-  const userImage = user?.image || null;
+
+  // "/dashboard" must match exactly; other links also match nested routes.
+  const isActive = (href: string) =>
+    href === "/dashboard"
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`);
+
+  const visibleGroups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => i.roles.includes(userRole as Role)),
+  })).filter((g) => g.items.length > 0);
 
   return (
     <>
-      {/* ---------------------------------------------------- */}
-      {/* 1. MOBILE TOP BAR (Visible only on mobile screens)   */}
-      {/* ---------------------------------------------------- */}
-      <header
-        className="lg:hidden w-full sticky top-0 z-30 h-14 px-4 border-b flex items-center justify-between shadow-sm shrink-0"
-        style={{
-          backgroundColor: "var(--card-bg)",
-          borderColor: "var(--btn-secondary-border)",
-        }}
-      >
-        {/* Left: Logo */}
-        <Link href="/" className="w-8 h-10 rounded overflow-hidden shrink-0 flex items-center">
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex h-14 w-full shrink-0 items-center justify-between border-b border-(--border-color) bg-(--card-bg) px-4 lg:hidden">
+        <Link href="/dashboard" className="flex items-center gap-2.5">
           <Image
             src="/image/Logo-NeU-jpg.jpg"
-            alt="Logo NeU"
-            width={32}
-            height={40}
+            alt="NeU logo"
+            width={28}
+            height={36}
             priority
-            className="object-cover w-full h-full"
+            className="h-9 w-7 rounded object-cover"
           />
+          <span className="text-sm font-bold text-(--text-primary)">
+            Computer Club
+          </span>
         </Link>
 
-        {/* Middle: Club Title */}
-        <h1
-          className="text-base font-bold tracking-tight text-center truncate px-2"
-          style={{ color: "var(--text-primary)" }}
-        >
-          Computer Club
-        </h1>
-
-        {/* Right: Drawer Trigger Icon */}
         <button
           onClick={() => setIsSidebarOpen(true)}
-          className="p-1.5 rounded-lg border transition-all hover:opacity-80 shrink-0 cursor-pointer"
-          style={{
-            borderColor: "var(--btn-secondary-border)",
-            color: "var(--text-primary)",
-          }}
-          aria-label="Open Drawer"
+          aria-label="Open menu"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-color) text-(--text-primary) transition-colors hover:bg-(--card-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
         >
-          <Menu size={20} />
+          <Menu size={18} />
         </button>
       </header>
 
-      {/* ---------------------------------------------------- */}
-      {/* 2. BACKDROP FOR MOBILE DRAWER                        */}
-      {/* ---------------------------------------------------- */}
-      {isSidebarOpen && (
-        <div
-          onClick={() => setIsSidebarOpen(false)}
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm transition-opacity"
-        />
-      )}
+      {/* Backdrop */}
+      <div
+        onClick={() => setIsSidebarOpen(false)}
+        aria-hidden="true"
+        className={`fixed inset-0 z-40 bg-(--overlay-bg) backdrop-blur-sm transition-opacity duration-300 lg:hidden ${
+          isSidebarOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
 
-      {/* ---------------------------------------------------- */}
-      {/* 3. SIDEBAR / MOBILE RIGHT DRAWER                     */}
-      {/* ---------------------------------------------------- */}
+      {/* Sidebar / mobile drawer */}
       <aside
-        className={`fixed lg:sticky top-0 z-50 w-72 h-dvh border-l lg:border-l-0 lg:border-r flex flex-col transform transition-transform duration-300 ease-in-out shrink-0
-          right-0 lg:left-0 ${
-            isSidebarOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"
-          }`}
-        style={{
-          backgroundColor: "var(--card-bg)",
-          borderColor: "var(--btn-secondary-border)",
-        }}
+        aria-label="Dashboard navigation"
+        className={`fixed right-0 top-0 z-50 flex h-dvh w-65 shrink-0 flex-col border-l border-(--border-color) bg-(--card-bg) transition-transform duration-300 ease-in-out lg:sticky lg:left-0 lg:translate-x-0 lg:border-l-0 lg:border-r ${
+          isSidebarOpen ? "translate-x-0" : "translate-x-full"
+        }`}
       >
-        {/* Top Header Inside Sidebar */}
-        <div
-          className="p-4 border-b flex items-center justify-between shrink-0"
-          style={{ borderColor: "var(--btn-secondary-border)" }}
-        >
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Brand */}
+        <div className="flex items-center gap-3 border-b border-(--border-color) px-5 py-4">
+          <Link href="/" aria-label="Go to website" className="shrink-0">
+            <Image
+              src="/image/Logo-NeU-jpg.jpg"
+              alt="NeU logo"
+              width={44}
+              height={56}
+              priority
+              className="h-14 w-11 rounded-md object-cover"
+            />
+          </Link>
+
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-bold leading-tight text-(--text-primary)">
+              Computer Club
+            </p>
             <Link
-              href="/"
-              className="w-12 h-16 sm:w-14 sm:h-18 rounded-lg overflow-hidden flex items-center justify-center shrink-0"
+              href="https://cse.neu.ac.bd"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block truncate text-xs font-semibold text-(--text-secondary) hover:underline"
             >
-              <Image
-                src="/image/Logo-NeU-jpg.jpg"
-                alt="Logo NeU"
-                width={56}
-                height={72}
-                priority
-                className="object-cover w-full h-full"
+              Dept. of CSE
+            </Link>
+            <Link
+              href="https://neu.ac.bd"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex max-w-full items-center gap-1 text-xs font-semibold text-(--text-important)"
+            >
+              <span className="truncate">Netrokona University</span>
+              <ExternalLink
+                size={11}
+                className="shrink-0 transition-transform group-hover:-translate-y-0.5"
               />
             </Link>
-
-            <div className="flex flex-col min-w-0">
-              <Link
-                href="/"
-                className="text-base sm:text-lg font-bold leading-tight hover:opacity-80 transition-opacity truncate"
-                style={{ color: "var(--text-primary)" }}
-              >
-                Computer Club
-              </Link>
-              <Link
-                href="https://cse.neu.ac.bd"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs sm:text-sm font-semibold transition-colors truncate"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                Department of CSE
-              </Link>
-              <Link
-                href="https://neu.ac.bd"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group text-[11px] sm:text-xs flex items-center gap-1 font-bold truncate"
-                style={{ color: "var(--text-important)" }}
-              >
-                <span className="truncate">Netrokona University</span>
-                <ExternalLink
-                  size={12}
-                  className="shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5"
-                />
-              </Link>
-            </div>
           </div>
 
           <button
             onClick={() => setIsSidebarOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg opacity-70 hover:opacity-100 shrink-0 transition-colors cursor-pointer"
-            style={{ color: "var(--text-primary)" }}
-            aria-label="Close Sidebar"
+            aria-label="Close menu"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-(--text-muted) transition-colors hover:bg-(--card-hover) hover:text-(--text-primary) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) lg:hidden"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Navigation Items Filtered by Role */}
-        <nav className="flex-1 overflow-y-auto p-4 space-y-6 scrollbar-thin [scrollbar-color:var(--btn-secondary-border)_transparent]">
-          <div>
-            <div className="flex items-center justify-between mb-2 px-2">
-              <p
-                className="text-[10px] font-bold uppercase tracking-wider"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                Events Management
-              </p>
-              {/* Dynamic Role Badge */}
-              <span className="text-[10px] px-1.5 py-0.5 rounded font-bold uppercase bg-teal-500/10 text-teal-600 border border-teal-500/20">
-                {userRole}
-              </span>
-            </div>
+        {/* Navigation */}
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [scrollbar-color:var(--border-color)_transparent] [scrollbar-width:thin]">
+          {visibleGroups.map((group, gi) => (
+            <div key={group.title ?? `group-${gi}`}>
+              {group.title && (
+                <p className="mb-1.5 px-3 text-xs font-semibold text-(--text-muted)">
+                  {group.title}
+                </p>
+              )}
 
-            <div className="space-y-1">
-              {dashboardNavLinks
-                .filter((link) => link.roles.includes(userRole))
-                .map((link) => {
-                  const isActive = pathname === link.href;
+              <ul className="space-y-0.5">
+                {group.items.map(({ label, href, icon: Icon }) => {
+                  const active = isActive(href);
                   return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      onClick={() => setIsSidebarOpen(false)}
-                      className={`block px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                        isActive ? "shadow-sm" : "hover:opacity-80"
-                      }`}
-                      style={{
-                        backgroundColor: isActive
-                          ? "var(--btn-primary-bg)"
-                          : "transparent",
-                        color: isActive
-                          ? "var(--btn-primary-text)"
-                          : "var(--text-primary)",
-                      }}
-                    >
-                      {link.label}
-                    </Link>
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        onClick={() => setIsSidebarOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) ${
+                          active
+                            ? "bg-(--active-tab-bg) font-bold text-(--active-tab-text)"
+                            : "font-medium text-(--text-primary) hover:bg-(--card-hover)"
+                        }`}
+                      >
+                        {/* Active indicator */}
+                        <span
+                          aria-hidden="true"
+                          className={`absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-(--btn-primary-bg) transition-opacity ${
+                            active ? "opacity-100" : "opacity-0"
+                          }`}
+                        />
+                        <Icon
+                          size={18}
+                          strokeWidth={active ? 2.4 : 2}
+                          className={`shrink-0 transition-colors ${
+                            active
+                              ? "text-(--active-tab-text)"
+                              : "text-(--text-muted) group-hover:text-(--text-secondary)"
+                          }`}
+                        />
+                        <span className="truncate">{label}</span>
+                      </Link>
+                    </li>
                   );
                 })}
+              </ul>
             </div>
-          </div>
+          ))}
         </nav>
 
-        {/* User Info & Sign Out Footer */}
+        {/* User */}
         <div
-          className="p-3.5 border-t shrink-0 flex items-center justify-between gap-2"
-          style={{ borderColor: "var(--btn-secondary-border)" }}
+          ref={menuRef}
+          className="relative border-t border-(--border-color) p-3"
+          // Hover opens the menu on desktop mouse only (touch uses click)
+          onPointerEnter={(e) => e.pointerType === "mouse" && setMenuOpen(true)}
+          onPointerLeave={(e) => e.pointerType === "mouse" && setMenuOpen(false)}
         >
-          <Link
-            href="/dashboard/profile"
-            onClick={() => setIsSidebarOpen(false)}
-            className="flex items-center gap-3 min-w-0 p-1.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex-1"
+          {/* Popover: sits directly above the trigger (no gap, so hover doesn't flicker) */}
+          {menuOpen && (
+            <div className="absolute inset-x-3 bottom-full pb-1">
+              <div
+                role="menu"
+                className="overflow-hidden rounded-xl border border-(--border-color) bg-(--card-bg) shadow-lg"
+              >
+                <div className="border-b border-(--border-color) bg-(--bg-app) px-4 py-3">
+                  <p className="text-xs text-(--text-muted)">Signed in as</p>
+                  <p
+                    title={userEmail}
+                    className="truncate text-sm font-semibold text-(--text-primary)"
+                  >
+                    {userEmail}
+                  </p>
+                </div>
+
+                <div className="p-1.5">
+                  <Link
+                    href="/dashboard/profile"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setIsSidebarOpen(false);
+                    }}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-(--text-primary) transition-colors hover:bg-(--card-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+                  >
+                    <UserRound size={16} className="text-(--text-muted)" />
+                    Profile
+                  </Link>
+
+                  <button
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-(--text-important) transition-colors hover:bg-(--text-important)/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring)"
+                  >
+                    <LogOut size={16} />
+                    Sign out
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Trigger: photo, name, role */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            className={`flex w-full cursor-pointer items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-(--card-hover) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) ${
+              menuOpen ? "bg-(--card-hover)" : ""
+            }`}
           >
-            <div
-              className="w-9 h-9 rounded-full overflow-hidden shrink-0 border flex items-center justify-center bg-black/5 dark:bg-white/5"
-              style={{ borderColor: "var(--btn-secondary-border)" }}
-            >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--border-color) bg-(--bg-subtle) text-sm font-bold text-(--text-secondary)">
               {userImage ? (
                 <Image
                   src={userImage}
-                  alt={userName}
-                  width={36}
-                  height={36}
-                  className="w-full h-full object-cover"
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="h-full w-full object-cover"
                 />
               ) : (
-                <User size={18} style={{ color: "var(--text-secondary)" }} />
+                initial
               )}
-            </div>
+            </span>
 
-            <div className="flex flex-col min-w-0 text-left">
-              <span
-                className="text-sm font-bold truncate leading-snug"
-                style={{ color: "var(--text-primary)" }}
-              >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold leading-tight text-(--text-primary)">
                 {userName}
               </span>
-              <span
-                className="text-xs truncate leading-none"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                {userEmail}
+              <span className="mt-0.5 block text-xs font-medium text-(--text-secondary)">
+                {ROLE_LABEL[userRole as Role] ?? userRole}
               </span>
-            </div>
-          </Link>
+            </span>
 
-          <button
-            onClick={handleLogout}
-            title="Sign Out"
-            className="p-2 rounded-xl border transition-all hover:opacity-80 shrink-0 cursor-pointer"
-            style={{
-              borderColor: "var(--btn-secondary-border)",
-              color: "var(--text-important)",
-              backgroundColor: "transparent",
-            }}
-          >
-            <LogOut size={18} />
+            <ChevronsUpDown size={16} className="shrink-0 text-(--text-muted)" />
           </button>
         </div>
       </aside>

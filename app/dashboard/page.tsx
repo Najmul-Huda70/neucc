@@ -1,160 +1,187 @@
-import React from "react";
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth"; // returns { userId, name, role } | null
+import OverviewHeader from "@/components/dashboard/overview/OverviewHeader";
+import {
+  BlockSkeleton,
+  ChipsSkeleton,
+  ListCardSkeleton,
+  StatGridSkeleton,
+} from "@/components/dashboard/overview/skeletons";
+import {
+  ContentStats,
+  NeedsAttention,
+  PeopleStats,
+  PostChips,
+  QuickActions,
+  RecentNoticesTable,
+  RecentUpcomingEvents,
+} from "@/components/dashboard/overview/sections";
+import {
+  AccountCard,
+  AdminChecks,
+  MessagesChecklist,
+  MiniCalendar,
+  RecentGallery,
+  SponsorSnapshot,
+} from "@/components/dashboard/overview/widgets";
+import type { Role } from "@/lib/services/overview";
 
-export default function DashboardPage() {
-  // পরবর্তী সময়ে এই ডাটাগুলো Prisma DB বা JWT year থেকে ডাইনামিকালি আসবে
-  const stats = [
-    { label: "Total Members", value: "128", icon: "👥" },
-    { label: "Active Committees", value: "4", icon: "🏛️" },
-    { label: "Upcoming Events", value: "3", icon: "📅" },
-    { label: "Pending Notices", value: "2", icon: "📢" },
-  ];
+// Private area: keep it out of search engines, but give it a proper title.
+export const metadata: Metadata = {
+  title: "Overview",
+  description: "Your dashboard overview.",
+  robots: { index: false, follow: false },
+};
 
-  const recentActivities = [
-    { title: "New Executive Committee formed for 2026-27", time: "2 hours ago", type: "Committee" },
-    { title: "Inter-University Programming Contest notice published", time: "1 day ago", type: "Notice" },
-    { title: "New member registration drive started", time: "3 days ago", type: "Membership" },
-  ];
+/* ───────────── Role views ───────────── */
+
+function StaffView({
+  role,
+  userId,
+  month,
+}: {
+  role: Role;
+  userId: string;
+  month?: string; // "YYYY-MM" from the URL
+}) {
+  const isAdmin = role === "ADMIN";
+
+  return (
+    <>
+      {/* 1. Attention banner (pending signature is highlighted inside) */}
+      <Suspense fallback={<BlockSkeleton className="h-28" />}>
+        <NeedsAttention role={role} userId={userId} />
+      </Suspense>
+
+      {/* 2. Stat cards + quick buttons */}
+      {isAdmin && (
+        <Suspense fallback={<StatGridSkeleton />}>
+          <PeopleStats />
+        </Suspense>
+      )}
+      <Suspense fallback={<StatGridSkeleton />}>
+        <ContentStats />
+      </Suspense>
+      <QuickActions role={role} />
+
+      {/* 3. Recent notices */}
+      <Suspense fallback={<ListCardSkeleton rows={6} />}>
+        <RecentNoticesTable />
+      </Suspense>
+
+      {/* 4. Upcoming events */}
+      <Suspense fallback={<ListCardSkeleton />}>
+        <RecentUpcomingEvents staff />
+      </Suspense>
+      {/* 5. Event status + calendar */}
+     
+        <Suspense key={month} fallback={<BlockSkeleton />}>
+          <MiniCalendar staff ym={month} />
+        </Suspense>
+      
+      {/* 6. Recent gallery */}
+      <Suspense fallback={<BlockSkeleton />}>
+        <RecentGallery />
+      </Suspense>
+
+      {/* 7. Admin: sponsor snapshot, then management cards.
+             Moderator: sponsor snapshot beside the account card. */}
+      {isAdmin ? (
+        <>
+          <Suspense fallback={<BlockSkeleton />}>
+            <SponsorSnapshot />
+          </Suspense>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Suspense fallback={<BlockSkeleton className="h-40" />}>
+              <AdminChecks />
+            </Suspense>
+            <Suspense fallback={<BlockSkeleton className="h-40" />}>
+              <MessagesChecklist />
+            </Suspense>
+            <Suspense fallback={<BlockSkeleton className="h-40" />}>
+              <AccountCard userId={userId} />
+            </Suspense>
+          </div>
+        </>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Suspense fallback={<BlockSkeleton />}>
+            <SponsorSnapshot />
+          </Suspense>
+          <Suspense fallback={<BlockSkeleton className="h-40" />}>
+            <AccountCard userId={userId} />
+          </Suspense>
+        </div>
+      )}
+    </>
+  );
+}
+
+function MemberView({
+  userId,
+  month,
+}: {
+  userId: string;
+  month?: string; // "YYYY-MM" from the URL
+}) {
+  return (
+    <>
+      <Suspense fallback={<BlockSkeleton className="h-20" />}>
+        <NeedsAttention role="MEMBER" userId={userId} />
+      </Suspense>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <Suspense fallback={<ListCardSkeleton />}>
+            <RecentUpcomingEvents staff={false} />
+          </Suspense>
+        </div>
+        <div className="lg:col-span-2">
+          <Suspense key={month} fallback={<BlockSkeleton />}>
+            <MiniCalendar staff={false} ym={month} />
+          </Suspense>
+        </div>
+      </div>
+
+      <div className="max-w-md">
+        <Suspense fallback={<BlockSkeleton className="h-40" />}>
+          <AccountCard userId={userId} />
+        </Suspense>
+      </div>
+    </>
+  );
+}
+
+/* ───────────── Page ───────────── */
+
+export default async function DashboardOverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string }>;
+}) {
+  const { month } = await searchParams;
+
+  // 1. Role check first (cookie + JWT only, no heavy DB work)
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
 
   return (
     <div className="space-y-6">
-      {/* Welcome Banner */}
-      <div
-        className="p-6 sm:p-8 rounded-2xl border shadow-sm transition-all"
-        style={{
-          backgroundColor: "var(--card-bg)",
-          borderColor: "var(--btn-secondary-border)",
-        }}
-      >
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2" style={{ color: "var(--text-primary)" }}>
-          Welcome back, Admin 👋
-        </h1>
-        <p className="text-sm font-medium" style={{ color: "var(--text-secondary)" }}>
-          Here is what is happening across the Computer Club portal today.
-        </p>
-      </div>
+      {/* 2. Header shows instantly; the post chips stream in */}
+      <OverviewHeader name={user.name}>
+        <Suspense fallback={<ChipsSkeleton />}>
+          <PostChips userId={user.userId} />
+        </Suspense>
+      </OverviewHeader>
 
-      {/* Quick Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, idx) => (
-          <div
-            key={idx}
-            className="p-5 rounded-2xl border transition-transform hover:-translate-y-1"
-            style={{
-              backgroundColor: "var(--stat-card-bg)",
-              borderColor: "var(--btn-secondary-border)",
-            }}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-2xl">{stat.icon}</span>
-              <span
-                className="text-xs px-2.5 py-0.5 rounded-full font-semibold"
-                style={{
-                  backgroundColor: "var(--badge-bg)",
-                  color: "var(--badge-text)",
-                }}
-              >
-                Active
-              </span>
-            </div>
-            <h3 className="text-2xl sm:text-3xl font-extrabold mb-1" style={{ color: "var(--text-primary)" }}>
-              {stat.value}
-            </h3>
-            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
-              {stat.label}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Main Grid: Recent Activity & Quick Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Activity List (2 Columns) */}
-        <div
-          className="lg:col-span-2 p-6 rounded-2xl border shadow-sm"
-          style={{
-            backgroundColor: "var(--card-bg)",
-            borderColor: "var(--btn-secondary-border)",
-          }}
-        >
-          <h2 className="text-lg font-bold mb-4" style={{ color: "var(--text-primary)" }}>
-            Recent Updates
-          </h2>
-          <div className="space-y-4">
-            {recentActivities.map((act, index) => (
-              <div
-                key={index}
-                className="flex items-center justify-between p-3.5 rounded-xl border text-sm"
-                style={{
-                  backgroundColor: "var(--stat-card-bg)",
-                  borderColor: "var(--btn-secondary-border)",
-                }}
-              >
-                <div>
-                  <p className="font-semibold" style={{ color: "var(--text-primary)" }}>
-                    {act.title}
-                  </p>
-                  <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
-                    {act.time}
-                  </p>
-                </div>
-                <span
-                  className="text-xs px-2.5 py-1 rounded-lg font-medium"
-                  style={{
-                    backgroundColor: "var(--badge-bg)",
-                    color: "var(--badge-text)",
-                  }}
-                >
-                  {act.type}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Quick Actions (1 Column) */}
-        <div
-          className="p-6 rounded-2xl border shadow-sm flex flex-col justify-between"
-          style={{
-            backgroundColor: "var(--card-bg)",
-            borderColor: "var(--btn-secondary-border)",
-          }}
-        >
-          <div>
-            <h2 className="text-lg font-bold mb-2" style={{ color: "var(--text-primary)" }}>
-              Quick Actions
-            </h2>
-            <p className="text-xs mb-4" style={{ color: "var(--text-secondary)" }}>
-              Frequently used administrative tasks
-            </p>
-            
-            <div className="space-y-2.5">
-              <button
-                className="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition-all hover:opacity-90 cursor-pointer text-left"
-                style={{
-                  backgroundColor: "var(--btn-primary-bg)",
-                  color: "var(--btn-primary-text)",
-                }}
-              >
-                + Add New Notice
-              </button>
-              <button
-                className="w-full py-2.5 px-4 rounded-xl font-semibold text-sm border transition-all hover:opacity-80 cursor-pointer text-left"
-                style={{
-                  borderColor: "var(--btn-secondary-border)",
-                  color: "var(--text-primary)",
-                  backgroundColor: "var(--stat-card-bg)",
-                }}
-              >
-                + Create Committee
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-6 pt-4 border-t text-xs font-medium" style={{ borderColor: "var(--btn-secondary-border)", color: "var(--text-secondary)" }}>
-            Logged in as Super Admin
-          </div>
-        </div>
-      </div>
+      {/* 3. Role-wise layout, every section streams on its own */}
+      {user.role === "MEMBER" ? (
+        <MemberView userId={user.userId} month={month} />
+      ) : (
+        <StaffView role={user.role} userId={user.userId} month={month} />
+      )}
     </div>
   );
 }
