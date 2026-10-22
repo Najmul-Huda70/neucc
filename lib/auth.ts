@@ -3,6 +3,7 @@ import { jwtVerify } from "jose";
 import { Role } from "@/lib/types";
 import { prisma } from "./prisma";
 import { cache } from "react";
+import { env } from "./env";
 export async function verifyRole(allowedRoles: Role[]) {
   try {
     const cookieStore = await cookies();
@@ -17,7 +18,7 @@ export async function verifyRole(allowedRoles: Role[]) {
     }
 
     const secret = new TextEncoder().encode(
-      process.env.JWT_SECRET || "your-secret-key"
+      env.JWT_SECRET || "your-secret-key"
     );
 
     const { payload } = await jwtVerify(token, secret);
@@ -56,7 +57,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     if (!token) return null;
 
     const secret = new TextEncoder().encode(
-      process.env.JWT_SECRET || "your-secret-key"
+      env.JWT_SECRET || "your-secret-key"
     );
     const { payload } = await jwtVerify(token, secret);
 

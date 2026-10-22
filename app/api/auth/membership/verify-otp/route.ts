@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { SignJWT } from "jose";
+import { env } from "@/lib/env";
 
 export async function POST(req: Request) {
   try {
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
     }).catch(() => {});
 
     // ২. SECURITY: jose দিয়ে টোকেন তৈরি (মেয়াদ ৫ মিনিট করা হলো)
-    const secret = new TextEncoder().encode(process.env.JWT_SECRET || "fallback_secret_key");
+    const secret = new TextEncoder().encode(env.JWT_SECRET || "fallback_secret_key");
     const verificationToken = await new SignJWT({ email: cleanEmail, verified: true })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("5m") // ৫ মিনিট সেট করা হয়েছে
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
       name: "membership_verified",
       value: verificationToken,
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: env.NODE_ENV === "production",
       sameSite: "strict",
       maxAge: 300, // ৫ মিনিট (৩০০ সেকেন্ড)
       path: "/",

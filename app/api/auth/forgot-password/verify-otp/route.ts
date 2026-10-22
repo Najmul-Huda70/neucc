@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { SignJWT } from "jose";
+import { env } from "@/lib/env";
 
 export async function POST(req: Request) {
   try {
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
     });
 
     // 2. Optional Security: Generate a temporary secure cookie for the password reset step (5 mins validity)
-    const secret = new TextEncoder().encode(process.env.JWT_SECRET || "fallback_secret_key");
+    const secret = new TextEncoder().encode(env.JWT_SECRET || "fallback_secret_key");
     const resetToken = await new SignJWT({ userId: cleanUserId, canReset: true })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("5m")
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
       name: "password_reset_token",
       value: resetToken,
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: env.NODE_ENV === "production",
       sameSite: "strict",
       maxAge: 300, // 5 minutes
       path: "/",

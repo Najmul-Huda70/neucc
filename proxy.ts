@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
+import { env } from "./lib/env";
 
 const PRIVATE_PATH_PREFIX = "/dashboard";
 const ADMIN_ONLY_PATHS = ["/dashboard/committees", "/dashboard/users","/dashboard/sarok","/dashboard/messages","/dashboard/system-settings"];
@@ -20,7 +21,7 @@ const AUTH_WINDOW = 5 * 60 * 1000;
 async function verifyToken(token: string) {
   try {
     const secret = new TextEncoder().encode(
-      process.env.JWT_SECRET 
+      env.JWT_SECRET 
     );
     const { payload } = await jwtVerify(token, secret);
     return { valid: true, payload };

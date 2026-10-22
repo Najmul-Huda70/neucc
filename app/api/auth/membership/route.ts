@@ -6,6 +6,7 @@ import { z } from "zod";
 import { jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { getSystemSettings } from "@/lib/services/system-settings";
+import { env } from "@/lib/env";
 
 const membershipSchema = z.object({
   userId: z.string().trim().min(1, "User ID is required"),
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const secret = new TextEncoder().encode(process.env.JWT_SECRET || "fallback_secret_key");
+    const secret = new TextEncoder().encode(env.JWT_SECRET || "fallback_secret_key");
     let payload: { email: string; verified: boolean };
 
     try {

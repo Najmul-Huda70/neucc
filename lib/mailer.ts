@@ -1,13 +1,14 @@
 import nodemailer from "nodemailer";
 import path from "path";
+import { env } from "./env";
 
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || "smtp.gmail.com",
-  port: Number(process.env.SMTP_PORT) || 465,
+  host: env.SMTP_HOST || "smtp.gmail.com",
+  port: Number(env.SMTP_PORT) || 465,
   secure: true,
   auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+    user: env.SMTP_USER,
+    pass: env.SMTP_PASS,
   },
 });
 
@@ -154,7 +155,7 @@ export async function sendNewAccountCredentials({
   customSubject,
   customHeading,
 }: SendAccountCredentialsOptions) {
-  const loginUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/login`;
+  const loginUrl = `${env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/login`;
 
   const subject = customSubject || `🎉 Welcome! Your ${role} Account Credentials - NEU Computer Club`;
   const heading = customHeading || `Welcome to NEU Computer Club!`;

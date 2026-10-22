@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { prisma } from "@/lib/prisma";
+import { env } from "@/lib/env";
 
 // 1. Initialize Upstash Redis & Rate Limiter
 // Max 5 attempts per 60 seconds per IP address
@@ -91,7 +92,7 @@ export async function POST(req: Request) {
     }
 
     // 8. Secret Key Check & Expiration Config
-    const secretKey = process.env.JWT_SECRET;
+    const secretKey = env.JWT_SECRET;
     if (!secretKey) {
       console.error("CRITICAL: JWT_SECRET environment variable is missing.");
       return NextResponse.json(
@@ -131,7 +132,7 @@ export async function POST(req: Request) {
 
     response.cookies.set("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: env.NODE_ENV === "production",
       sameSite: "strict",
       maxAge: maxAgeSeconds,
       path: "/",

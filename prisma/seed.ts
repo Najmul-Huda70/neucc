@@ -4,6 +4,7 @@ import { CommitteeType, EventStatus, EventType, Role, Status } from "@/generated
 import { prisma } from "@/lib/prisma";
 import { sendNewAccountCredentials } from "@/lib/mailer";
 import { seedSarokCategories } from "./seeds/sarok"; // সিড ফাংশন ইম্পোর্ট করা হলো
+import { env } from "@/lib/env";
 
 const cardBannerUrl = "/image/upcomming-events.webp";
 const detailBannerUrl = "/image/upcomming-events.webp";
@@ -105,10 +106,10 @@ async function registerParticipant(participant: EventParticipant): Promise<void>
 }
 
 async function main() {
-  const adminEmail = process.env.ADMIN_EMAIL || "admin@example.com";
-  const adminPassword = process.env.ADMIN_PASSWORD || "AdminPassword123!";
-  const adminUserId = process.env.ADMIN_USER_ID || "vchg5dfgh5";
-  const adminName = process.env.ADMIN_NAME || "Initial Admin";
+  const adminEmail = env.ADMIN_EMAIL || "admin@example.com";
+  const adminPassword = env.ADMIN_PASSWORD || "AdminPassword123!";
+  const adminUserId = env.ADMIN_USER_ID || "vchg5dfgh5";
+  const adminName = env.ADMIN_NAME || "Initial Admin";
   const hashedPassword = await bcrypt.hash(adminPassword, 12);
   let createdAdmin = false;
 
