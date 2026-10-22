@@ -114,7 +114,13 @@ export default function MessagesClient({ initialMessages }: { initialMessages: M
   const handleApplyCrop = async () => {
     if (!rawImageSrc || !croppedAreaPixels) return;
     try {
-      const croppedFile = await getCroppedImg(rawImageSrc, croppedAreaPixels, 400, 400);
+      const croppedFile = await getCroppedImg(
+        rawImageSrc,
+        croppedAreaPixels,
+        400,  // outputWidth (Square profile picture width)
+        400,  // outputHeight (Square profile picture height)
+        "profile-photo.jpg" // fileName
+      );
       setImageFile(croppedFile);
       setImagePreview(URL.createObjectURL(croppedFile));
       setCropModalOpen(false);

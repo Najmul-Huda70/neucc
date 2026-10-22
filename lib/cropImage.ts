@@ -12,8 +12,9 @@ export const createImage = (url: string): Promise<HTMLImageElement> =>
 export async function getCroppedImg(
   imageSrc: string,
   pixelCrop: { x: number; y: number; width: number; height: number },
-  outputWidth = 400,
-  outputHeight = 400
+  outputWidth?: number,
+  outputHeight?: number,
+  fileName = "cropped_image.jpg"
 ): Promise<File> {
   const image = await createImage(imageSrc);
   const canvas = document.createElement("canvas");
@@ -23,9 +24,11 @@ export async function getCroppedImg(
     throw new Error("No 2d context");
   }
 
-  // Set fixed resolution output
-  canvas.width = outputWidth;
-  canvas.height = outputHeight;
+  const finalWidth = outputWidth || pixelCrop.width;
+  const finalHeight = outputHeight || pixelCrop.height;
+
+  canvas.width = finalWidth;
+  canvas.height = finalHeight;
 
   ctx.drawImage(
     image,
@@ -35,20 +38,24 @@ export async function getCroppedImg(
     pixelCrop.height,
     0,
     0,
-    outputWidth,
-    outputHeight
+    finalWidth,
+    finalHeight
   );
 
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error("Canvas is empty"));
-        return;
-      }
-      const file = new File([blob], "cropped_profile.jpg", {
-        type: "image/jpeg",
-      });
-      resolve(file);
-    }, "image/jpeg", 0.9);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error("Canvas is empty"));
+          return;
+        }
+        const file = new File([blob], fileName, {
+          type: "image/jpeg",
+        });
+        resolve(file);
+      },
+      "image/jpeg",
+      0.92
+    );
   });
 }

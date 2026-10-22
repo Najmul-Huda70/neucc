@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { prisma } from "@/lib/prisma";
+import { env } from "@/lib/env";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -17,8 +18,8 @@ export async function GET(req: Request) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         code,
-        client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        client_id: env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
+        client_secret: env.GOOGLE_CLIENT_SECRET!,
         redirect_uri: `${new URL(req.url).origin}/api/auth/callback/google`,
         grant_type: "authorization_code",
       }),
@@ -58,7 +59,7 @@ export async function GET(req: Request) {
     }
 
     // ৪. আপনার বিদ্যমান সিস্টেমে ব্যবহৃত JWT টোকেন জেনারেট করা
-    const secret = process.env.JWT_SECRET || "fallback_super_secret_key";
+    const secret = env.JWT_SECRET || "fallback_super_secret_key";
     const token = jwt.sign(
       {
         userId: existingUser.userId,
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
 
     response.cookies.set("token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: env.NODE_ENV === "production",
       sameSite: "strict",
       maxAge: 60 * 60 * 24, // 1 day
       path: "/",

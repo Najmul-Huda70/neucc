@@ -3,6 +3,7 @@ import puppeteer from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
 import fs from "fs";
 import { marked } from "marked";
+import { env } from "@/lib/env";
 
 export async function POST(req: Request) {
   try {
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
           
           <!-- Center Watermark Logo -->
           <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0.08; pointer-events: none; z-index: 0;">
-            <img src="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/image/neucc.jpg" style="width: 320px; height: 320px; object-fit: contain;" />
+            <img src="${env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/image/neucc.jpg" style="width: 320px; height: 320px; object-fit: contain;" />
           </div>
 
           <!-- Main Body Content -->
@@ -77,8 +78,8 @@ export async function POST(req: Request) {
 
               <!-- Middle Logos -->
               <div style="display: flex; align-items: center; gap: 12px;">
-                <img src="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/image/Logo-NeU-jpg.jpg" style="height: 50px; object-fit: contain;" />
-                <img src="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/image/neucc.jpg" style="height: 70px; object-fit: contain;" />
+                <img src="${env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/image/Logo-NeU-jpg.jpg" style="height: 50px; object-fit: contain;" />
+                <img src="${env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/image/neucc.jpg" style="height: 70px; object-fit: contain;" />
               </div>
 
               <!-- Right English Text -->
@@ -161,7 +162,7 @@ export async function POST(req: Request) {
     `;
 
     // 3. Executable Path Handling
-    const isLocal = process.env.NODE_ENV === "development";
+    const isLocal = env.NODE_ENV === "development";
     let executablePath = "";
 
     if (isLocal) {

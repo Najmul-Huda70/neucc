@@ -6,9 +6,10 @@ import { prisma } from "@/lib/prisma";
 import { JWTPayload } from "@/lib/types";
 import { getUserProfile, userProfileSelect } from "@/lib/services/users";
 import { deleteImage, extractPublicId, uploadImage } from "@/lib/cloudinary";
+import { env } from "@/lib/env";
 
 const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "fallback_super_secret_key"
+  env.JWT_SECRET || "fallback_super_secret_key"
 );
 
 async function getAuthenticatedUser(): Promise<JWTPayload | null> {

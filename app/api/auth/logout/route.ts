@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 import { NextResponse } from "next/server";
 
 export async function POST() {
@@ -10,7 +11,7 @@ export async function POST() {
     // Cookie মুছে ফেলার জন্য Max-Age 0 এবং Expires অতীতের তারিখ দেওয়া হলো
     response.cookies.set("token", "", {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: env.NODE_ENV === "production",
       sameSite: "strict",
       maxAge: 0,
       expires: new Date(0),
