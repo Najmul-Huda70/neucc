@@ -50,22 +50,31 @@ export async function POST(req: Request) {
     // ৫. Cloudinary-তে PDF ফাইল আপলোড
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    // ১. সাবজেক্ট থেকে একটি ইউআরএল-সেইফ ও ক্লিন নাম তৈরি করা
+const cleanSubject = subject
+  .toLowerCase()
+  .replace(/[^\p{L}\p{N}]/gu, "_") // বর্ণ ও সংখ্যা রেখে বাকি সব স্পেশাল ক্যারেক্টার/স্পেস আন্ডারস্কোর করবে
+  .replace(/_+/g, "_") // পরপর একাধিক আন্ডারস্কোর থাকলে তা একটি করে দিবে
+  .slice(0, 50); // নামের সাইজ লিমিট রাখার জন্য
 
-    const uploadResult: any = await new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        {
-          resource_type: "raw",
-          folder: "neu-cc-notices",
-          format: "pdf",
-          type: "upload",
-          access_mode: "public",
-        },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        }
-      ).end(buffer);
-    });
+// ইউনিক রাখার জন্য সাথে টাইমস্ট্যাম্প যুক্ত করা যেতে পারে
+const customPublicId = `notice_${cleanSubject}_${Date.now()}`;
+const uploadResult: any = await new Promise((resolve, reject) => {
+  cloudinary.uploader.upload_stream(
+    {
+      resource_type: "raw",
+      folder: "neu-cc-notices",
+      format: "pdf",
+      type: "upload",
+      access_mode: "public",
+      public_id: customPublicId,
+    },
+    (error, result) => {
+      if (error) reject(error);
+      else resolve(result);
+    }
+  ).end(buffer);
+});
 
     const noticeUrl = uploadResult.secure_url;
 
