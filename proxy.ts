@@ -3,8 +3,8 @@ import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 const PRIVATE_PATH_PREFIX = "/dashboard";
-const ADMIN_ONLY_PATHS = ["/dashboard/committees", "/dashboard/users"];
-const MODERATOR_OR_ADMIN_PATHS = ["/dashboard/events"];
+const ADMIN_ONLY_PATHS = ["/dashboard/committees", "/dashboard/users","/dashboard/sarok","/dashboard/messages","/dashboard/system-settings"];
+const MODERATOR_OR_ADMIN_PATHS = ["/dashboard/events","/dashboard/notice","/dashboard/gallery","/dashboard/sponsors"];
 
 // Separate Rate Limit Maps
 const generalRateLimitMap = new Map<string, { count: number; lastReset: number }>();
