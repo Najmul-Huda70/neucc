@@ -66,16 +66,15 @@ export const activeCommitteeSelect = {
     },
   },
 };
-export async function getActiveCommittees() {
+export async function getActiveCommittee() {
   try {
-    const committees = await prisma.committee.findFirst({
+    const committee = await prisma.committee.findFirst({
       where: { status: "ACTIVE" },
-      select: activeCommitteeSelect,
     });
 
-    return committees;
+    return committee;
   } catch (error) {
-    console.error("Error fetching public committees:", error);
-    return [];
+    console.error("Error fetching active committee:", error);
+    return null;
   }
 }

@@ -113,7 +113,7 @@ model Events {
   cardBannerUrl    String?
   detailBannerUrl  String?
   title            String
-  startDate        DateTime?
+  startDate        DateTime
   endDate          DateTime?
   vanue            String?
   shortDescription String      @db.VarChar(200) // for cards and link previews

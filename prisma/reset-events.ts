@@ -28,6 +28,7 @@ async function main() {
         shortDescription: `Join our ${type.toLowerCase()} event organized by the NEU Computer Club.`,
         description: `A practical NEU Computer Club ${type.toLowerCase()} event for students and members.`,
         status: EventStatus.PUBLISHED,
+        startDate: new Date(), // 👈 Mandatory startDate added
         committeeId: committee.committeeId,
       };
     })

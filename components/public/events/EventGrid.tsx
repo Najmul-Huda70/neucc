@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { EventCard, PublicEventCardData } from "@/components/ui/card";
+import EventCard, { EventCardData } from "@/components/ui/card/EventCard";
 
 const eventGroups = [
   { value: "WORKSHOP", label: "Workshop", types: ["WORKSHOP"] },
@@ -12,23 +12,22 @@ const eventGroups = [
 ];
 
 type EventGridProps = {
-  events: PublicEventCardData[];
+  events: (EventCardData & { status?: string })[];
   selectedType?: string;
 };
 
-export default function EventGrid({ events, selectedType = "ALL" }: EventGridProps) {
+export default function EventGrid({ events }: EventGridProps) {
   if (!events || events.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-(--border-color) bg-(--card-bg) px-6 py-20 text-center">
         <h2 className="font-bold">No events found</h2>
         <p className="mt-2 text-sm text-(--text-muted)">
-          Try a different search or event type.
+          Try a different search or filter query.
         </p>
       </div>
     );
   }
 
-  // Event group array to filter and display counts
   const groupedEvents = eventGroups
     .map((group) => ({
       ...group,
@@ -40,7 +39,6 @@ export default function EventGrid({ events, selectedType = "ALL" }: EventGridPro
     <div className="space-y-12">
       {groupedEvents.map((group) => (
         <section key={group.value}>
-          {/* Header e Title ebong Count (3) dekhanor jonno */}
           <h2 className="mb-4 text-sm font-semibold text-(--text-secondary)">
             {group.label} ({group.events.length})
           </h2>
@@ -57,8 +55,16 @@ export default function EventGrid({ events, selectedType = "ALL" }: EventGridPro
                   ease: [0.21, 0.47, 0.32, 0.98],
                   delay: (index % 3) * 0.05,
                 }}
+                className="relative"
               >
                 <EventCard event={event} />
+
+                {/* Dashboard Status Badge */}
+                {event.status && (
+                  <span className="pointer-events-none absolute right-4 top-4 z-10 rounded-full bg-(--card-bg)/90 backdrop-blur-xs px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider shadow-sm border border-(--border-color)">
+                    {event.status}
+                  </span>
+                )}
               </motion.div>
             ))}
           </div>

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
-import { env } from "@/lib/env";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -116,7 +115,7 @@ export default function LoginForm() {
 
     const options = {
       redirect_uri: `${window.location.origin}/api/auth/callback/google`,
-      client_id: env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
+      client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
       access_type: "offline",
       response_type: "code",
       prompt: "consent",
