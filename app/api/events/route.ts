@@ -17,6 +17,8 @@ const CreateEventSchema = z.object({
   type: z.enum(eventTypes as [string, ...string[]]),
   status: z.enum(eventStatuses as [string, ...string[]]).optional().default(EventStatus.DRAFT),
   slug: z.string().optional(),
+  startDate: z.string().or(z.date()), // 👈 Mandatory startDate added
+  endDate: z.string().or(z.date()).optional().nullable(),
   cardBannerUrl: z.string().url().nullable().optional(),
   detailBannerUrl: z.string().url().nullable().optional(),
 });
@@ -30,6 +32,8 @@ const publicEventSelect = {
   shortDescription: true,
   description: true,
   status: true,
+  startDate: true,
+  endDate: true,
   cardBannerUrl: true,
   detailBannerUrl: true,
   createdAt: true,
@@ -41,9 +45,7 @@ const publicEventSelect = {
   },
 };
 
-
 export async function POST(req: Request) {
-  
   const auth = await verifyRole(["ADMIN", "MODERATOR"]);
 
   if (!auth.isAuthorized) {
@@ -89,10 +91,12 @@ export async function POST(req: Request) {
         description: body.description,
         committeeId: body.committeeId,
         status: body.status as EventStatus,
+        startDate: new Date(body.startDate), // 👈 Insert startDate
+        endDate: body.endDate ? new Date(body.endDate) : null,
         cardBannerUrl: body.cardBannerUrl || null,
         detailBannerUrl: body.detailBannerUrl || null,
       },
-      select: publicEventSelect, // Strictly select allowed fields on creation response
+      select: publicEventSelect,
     });
 
     return NextResponse.json({ success: true, data: event }, { status: 201 });
@@ -120,7 +124,6 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: false, message: "type is invalid." }, { status: 400 });
     }
 
-    // Public users can strictly query PUBLISHED events
     const filterStatus = auth.isAuthorized ? (status as EventStatus | null) : EventStatus.PUBLISHED;
 
     const where = {
@@ -135,7 +138,7 @@ export async function GET(req: Request) {
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * pageSize,
         take: pageSize,
-        select: publicEventSelect, // Sanitized Select Fields
+        select: publicEventSelect,
       }),
       prisma.events.count({ where }),
     ]);

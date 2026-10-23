@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { motion, Variants } from "framer-motion";
 import Image from "next/image";
-import { Camera } from "lucide-react";
 
 export type EventHeaderData = {
   title: string;
@@ -15,8 +14,6 @@ export type EventHeaderData = {
   endDate?: string | Date | null;
   vanue?: string | null;
   committee: { type: string; year: number };
-  canManage?: boolean;
-  onEditImage?: () => void;
 };
 
 function formatEventDate(startDate?: string | Date | null, endDate?: string | Date | null) {
@@ -55,8 +52,6 @@ export default function EventHeader({
   endDate,
   vanue,
   committee,
-  canManage,
-  onEditImage,
 }: EventHeaderData) {
   const [isImageLoaded, setIsImageLoaded] = useState(false);
   const formattedDate = formatEventDate(startDate, endDate);
@@ -109,25 +104,13 @@ export default function EventHeader({
         <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#1a1918] to-[#3a3530]" />
       )}
 
-      {/* Placeholder de carregamento enquanto a imagem baixa */}
+      {/* Loading Placeholder */}
       {detailBannerUrl && !isImageLoaded && (
         <div className="absolute inset-0 -z-20 animate-pulse bg-[#2d2926]" />
       )}
 
       {/* Subtle Bottom Vignette Gradient */}
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-
-      {/* Top Right: Image Edit Icon Button */}
-      {canManage && (
-        <button
-          type="button"
-          onClick={onEditImage}
-          className="absolute top-4 right-4 z-10 flex items-center gap-1.5 rounded-md bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/80 hover:scale-105"
-        >
-          <Camera size={14} />
-          <span>Edit Banner</span>
-        </button>
-      )}
 
       {/* Main Content Overlay */}
       <motion.div

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { EventCard, PublicEventCardData } from "@/components/ui/card";
+import { EventCard, EventCardData } from "@/components/ui/card";
 import SectionHeader from "@/components/ui/SectionHeader";
 
 interface RecentEventsProps {
-  events: PublicEventCardData[];
+  events: EventCardData[];
 }
 
 export default function RecentEvents({ events }: RecentEventsProps) {
@@ -24,7 +24,7 @@ export default function RecentEvents({ events }: RecentEventsProps) {
       {/* Events Grid: Responsive (1 col mobile, 2 cols tablet, 3 cols desktop) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {latestEvents.map((event) => (
-          <EventCard key={event.eventId} event={event as PublicEventCardData} />
+          <EventCard key={event.eventId} event={event as EventCardData} />
         ))}
       </div>
 

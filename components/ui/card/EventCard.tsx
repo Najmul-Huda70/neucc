@@ -6,7 +6,7 @@ import { useState } from "react";
 import Card from "./Card";
 import TitleDescription from "../TitleDescription";
 
-export type PublicEventCardData = {
+export type EventCardData = {
   eventId: string;
   slug: string;
   title: string;
@@ -58,14 +58,21 @@ function getEventStatus(startDate?: string | Date | null, endDate?: string | Dat
   return "PAST";
 }
 
-export default function EventCard({ event }: { event: PublicEventCardData }) {
+type EventCardProps = {
+  event: EventCardData;
+  isDashboard?: boolean; // 👈 ড্যাশবোর্ড থেকে কল করা হচ্ছে কিনা তা বোঝার জন্য
+};
+
+export default function EventCard({ event, isDashboard = false }: EventCardProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    const eventUrl = `${window.location.origin}/events/${event.slug}`;
+    // ড্যাশবোর্ড হলে /dashboard/events/[slug] এবং পাবলিক হলে /events/[slug] লিংক তৈরি হবে
+    const basePath = isDashboard ? "/dashboard/events" : "/events";
+    const eventUrl = `${window.location.origin}${basePath}/${event.slug}`;
 
     try {
       await navigator.clipboard.writeText(eventUrl);
@@ -78,10 +85,13 @@ export default function EventCard({ event }: { event: PublicEventCardData }) {
 
   const formattedDate = formatEventDate(event.startDate, event.endDate);
   const eventStatus = getEventStatus(event.startDate, event.endDate);
+  
+  // কার্ডে ক্লিক করলে রিডাইরেক্ট পাথও ড্যাশবোর্ড অনুযায়ী ডাইনামিক করা হলো
+  const cardHref = isDashboard ? `/dashboard/events/${event.slug}` : `/events/${event.slug}`;
 
   return (
     <Card 
-      href={`/events/${event.slug}`} 
+      href={cardHref} 
       padding="none" 
       className="h-full flex flex-col justify-between"
     >

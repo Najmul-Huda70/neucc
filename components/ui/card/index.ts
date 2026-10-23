@@ -3,7 +3,7 @@ export type { CardProps } from "./Card";
 
 // Specialized Cards
 export { default as EventCard } from "./EventCard";
-export type { PublicEventCardData } from "./EventCard";
+export type { EventCardData } from "./EventCard";
 export { default as GalleryCard } from "./GalleryCard";
 export type { SourceGalleryImage } from "./GalleryCard";
 export { default as SponsorCard } from "./SponsorCard";

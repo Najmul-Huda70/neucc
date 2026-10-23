@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import EventHeader from "@/components/events/EventHeader";
-import EventSponsorsSection from "@/components/dashboard/events/EventSponsorsSection";
-import EventDescriptionSection from "@/components/dashboard/events/EventDescriptionSection";
-import EventAtAGlance from "@/components/dashboard/events/EventAtAGlance";
+import EventHeader from "@/components/public/events/EventHeader";
+import EventSponsorsSection from "@/components/public/events/EventSponsorsSection";
+import EventDescriptionSection from "@/components/public/events/EventDescriptionSection";
+import EventAtAGlance from "@/components/public/events/EventAtAGlance";
 import EventGallerySection from "@/components/public/events/EventGallerySection";
 import { getPublicEventBySlug } from "@/lib/services/events";
 import { EventCard } from "@/components/ui/card";
@@ -75,8 +75,8 @@ export default async function PublicEventDetailsPage({ params }: Props) {
   }
 
   const formattedDate = formatEventDate(event.startDate, event.endDate);
-  const hasSponsors = event.eventSponsors.length > 0;
-  const hasGallery = event.galleries.length > 0;
+  const hasSponsors = event.eventSponsors && event.eventSponsors.length > 0;
+  const hasGallery = event.galleries && event.galleries.length > 0;
   const related = event.relatedEvents?.slice(0, 3) || [];
 
   return (
@@ -92,7 +92,6 @@ export default async function PublicEventDetailsPage({ params }: Props) {
         startDate={event.startDate}
         endDate={event.endDate}
         vanue={event.vanue}
-        canManage={false}
       />
 
       {/* 2. Main Content & At a Glance */}
@@ -105,14 +104,12 @@ export default async function PublicEventDetailsPage({ params }: Props) {
               status={event.status}
               formattedDate={formattedDate}
               venue={event.vanue}
-              canManage={false}
             />
           </div>
 
           <div className="order-2 min-w-0 lg:order-1">
             <EventDescriptionSection
               description={event.description}
-              canManage={false}
             />
           </div>
         </div>
@@ -124,7 +121,6 @@ export default async function PublicEventDetailsPage({ params }: Props) {
           <Container>
             <EventGallerySection
               galleries={event.galleries}
-              canManage={false}
             />
           </Container>
         </Section>
@@ -136,7 +132,6 @@ export default async function PublicEventDetailsPage({ params }: Props) {
           <Container>
             <EventSponsorsSection
               sponsors={event.eventSponsors}
-              canManage={false}
             />
           </Container>
         </Section>
