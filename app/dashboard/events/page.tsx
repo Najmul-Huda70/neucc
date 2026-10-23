@@ -33,7 +33,7 @@ export default async function DashboardEventsPage({ searchParams }: PageProps) {
       {/* Async Grid Container with Suspense Fallback */}
       <Suspense
         key={`${searchQuery}-${selectedType}-${selectedStatus}`}
-        fallback={<EventSkeleton />}
+        fallback={<EventSkeleton isDashboard={true} />}
       >
         <AsyncEventGrid
           search={searchQuery}
