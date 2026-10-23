@@ -12,6 +12,8 @@ import { getDashboardEventBySlug } from "@/lib/services/events";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/dashboard/PageHeader";
 import DeleteEventButton from "@/components/dashboard/events/DeleteEventButton";
+import { getCurrentUser } from "@/lib/auth"; 
+import { Role } from "@/lib/types"; 
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -43,7 +45,7 @@ function formatEventDate(startDate?: string | Date | null, endDate?: string | Da
   const end = new Date(endDate);
   if (Number.isNaN(end.getTime()) || start.toDateString() === end.toDateString()) return startFormatted;
 
-  return `${startFormatted} - ${end.toLocaleDateString("en-US", opts)}`;
+  return `${startFormatted} – ${end.toLocaleDateString("en-US", opts)}`;
 }
 
 function Section({ children, divider = true }: { children: ReactNode; divider?: boolean }) {
@@ -56,7 +58,12 @@ function Section({ children, divider = true }: { children: ReactNode; divider?: 
 
 export default async function DashboardEventDetailsPage({ params }: Props) {
   const { slug } = await params;
-  const event = await getDashboardEventBySlug(slug);
+  
+  // ⚡ Parallel Fetching: Event Details & Current User
+  const [event, currentUser] = await Promise.all([
+    getDashboardEventBySlug(slug),
+    getCurrentUser(),
+  ]);
 
   if (!event) {
     notFound();
@@ -66,9 +73,12 @@ export default async function DashboardEventDetailsPage({ params }: Props) {
   const hasSponsors = event.eventSponsors && event.eventSponsors.length > 0;
   const hasGallery = event.galleries && event.galleries.length > 0;
 
+  // 🔒 Admin Check
+  const isAdmin = currentUser?.role === Role.ADMIN;
+
   return (
     <div className="space-y-6 pb-16">
-      {/* ⚡ Header Actions: Delete Button + Edit Button */}
+      {/* ⚡ Header Actions: Delete Button (Admin Only) + Edit Button */}
       <PageHeader
         title="Event Details"
         breadcrumbs={[
@@ -78,7 +88,10 @@ export default async function DashboardEventDetailsPage({ params }: Props) {
         ]}
         action={
           <div className="flex items-center gap-2">
-            <DeleteEventButton eventId={event.eventId} eventTitle={event.title} />
+            {/* 🛡️ কন্ডিশনাল রেন্ডারিং: শুধু Admin হলে Delete Button দেখাবে */}
+            {isAdmin && (
+              <DeleteEventButton eventId={event.eventId} eventTitle={event.title} />
+            )}
 
             <Button
               variant="primary"
@@ -87,13 +100,13 @@ export default async function DashboardEventDetailsPage({ params }: Props) {
               className="flex items-center gap-2"
             >
               <Edit size={14} />
-              <span>Edit Event</span>
+              <span>Edit</span>
             </Button>
           </div>
         }
       />
 
-      <article className="overflow-hidden rounded-2xl border border-(--border-color) bg-(--card-bg) shadow-xs">
+      <article className="overflow-hidden rounded-md border border-(--border-color) bg-(--card-bg) shadow-xs">
         <EventHeader
           title={event.title}
           shortDescription={event.shortDescription}

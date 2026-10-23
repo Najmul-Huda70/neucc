@@ -34,7 +34,7 @@ export default function DeleteEventButton({
         className="flex items-center gap-2 border-rose-500/30 text-rose-600 hover:bg-rose-500/10 hover:border-rose-500/50 cursor-pointer"
       >
         <Trash2 size={14} />
-        <span>Delete Event</span>
+        <span>Delete</span>
       </Button>
 
       {/* Reusable Delete Confirmation Modal */}
