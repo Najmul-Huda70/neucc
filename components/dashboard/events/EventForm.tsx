@@ -9,7 +9,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Button from "@/components/ui/Button";
 import { getCroppedImg } from "@/lib/cropImage";
 import { EventFormData, eventFormSchema } from "@/lib/validations/eventForm";
-import EventHeader from "./form/EventHeader";
 import EventBasicInfo from "./form/EventBasicInfo";
 import EventBanners from "./form/EventBanners";
 import EventMarkdownEditor from "./form/EventMarkdownEditor";
@@ -115,8 +114,31 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
     setCroppedAreaPixels(null);
   };
 
+  const handleAdjustCrop = (target: "card" | "detail") => {
+    const sourceUrl = target === "card" ? cardBannerPreview : detailBannerPreview;
+    if (!sourceUrl) return;
+    setServerError(null);
+    setCropTarget(target);
+    setCropSource(sourceUrl);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+    setCroppedAreaPixels(null);
+  };
+
+  const handleRemoveBanner = (target: "card" | "detail") => {
+    if (target === "card") {
+      setCardBannerFile(null);
+      setCardBannerPreview("");
+    } else {
+      setDetailBannerFile(null);
+      setDetailBannerPreview("");
+    }
+  };
+
   const cancelCrop = () => {
-    if (cropSource) URL.revokeObjectURL(cropSource);
+    if (cropSource.startsWith("blob:")) {
+      URL.revokeObjectURL(cropSource);
+    }
     setCropTarget(null);
     setCropSource("");
     setCroppedAreaPixels(null);
@@ -152,14 +174,16 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
     setMarkdownView("write");
   };
 
-  const uploadBanner = async (file: File | null, existingUrl?: string | null) => {
-    if (!file) return existingUrl || null;
-    const body = new FormData();
-    body.append("file", file);
-    const response = await fetch("/api/uploads", { method: "POST", body });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || "Unable to upload banner.");
-    return data.data.url as string;
+  const uploadBanner = async (file: File | null, currentPreviewUrl: string) => {
+    if (file) {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await fetch("/api/uploads", { method: "POST", body });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Unable to upload banner.");
+      return data.data.url as string;
+    }
+    return currentPreviewUrl || null;
   };
 
   const onSubmit = async (data: EventFormData) => {
@@ -167,8 +191,8 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
     setServerError(null);
     try {
       const [cardBannerUrl, detailBannerUrl] = await Promise.all([
-        uploadBanner(cardBannerFile, event?.cardBannerUrl),
-        uploadBanner(detailBannerFile, event?.detailBannerUrl),
+        uploadBanner(cardBannerFile, cardBannerPreview),
+        uploadBanner(detailBannerFile, detailBannerPreview),
       ]);
 
       const payload = { ...data, cardBannerUrl, detailBannerUrl };
@@ -199,9 +223,6 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      {/* ⚡ Header Component With Delete Option */}
-      <EventHeader event={event} />
-
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {serverError && (
           <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs font-semibold text-red-600">
@@ -222,6 +243,8 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
           cardBannerPreview={cardBannerPreview}
           detailBannerPreview={detailBannerPreview}
           onBannerChange={handleBannerChange}
+          onAdjustCrop={handleAdjustCrop}
+          onRemoveBanner={handleRemoveBanner}
         />
 
         <EventMarkdownEditor

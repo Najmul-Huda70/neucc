@@ -27,9 +27,13 @@ export default function DashboardClientLayout({
         }}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 w-full">
-        <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto w-full">
-          {children}
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 w-full overflow-hidden">
+        <main className="flex-1 px-2 py-2 sm:px-4 sm:py-3 md:px-6 md:py-4 overflow-y-auto w-full">
+          {/* Consistent Outer Max Width Container */}
+          <div className="max-w-7xl mx-auto space-y-6">
+            {children}
+          </div>
         </main>
       </div>
     </div>

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getAllEventsForDashboard } from "@/lib/services";
 import { DashboardEventFilterBar, EventGrid } from "@/components/dashboard/events";
 import { EventSkeleton } from "@/components/ui/skeleton";
+
 export const metadata: Metadata = {
   title: "Event Management — NEUCC Dashboard",
   description: "Manage workshops, seminars, contests, and other events.",
@@ -21,27 +22,25 @@ export default async function DashboardEventsPage({ searchParams }: PageProps) {
   const selectedStatus = resolvedParams.status || "ALL";
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] bg-(--bg-app) px-4 pt-6 pb-6 text-(--text-primary) sm:px-6">
-      <div className="mx-auto w-full max-w-7xl space-y-8">
-        {/* Header & Filter Bar */}
-        <DashboardEventFilterBar
-          initialSearch={searchQuery}
-          initialType={selectedType}
-          initialStatus={selectedStatus}
-        />
+    <div className="space-y-8">
+      {/* Header & Filter Bar */}
+      <DashboardEventFilterBar
+        initialSearch={searchQuery}
+        initialType={selectedType}
+        initialStatus={selectedStatus}
+      />
 
-        {/* Async Grid Container with Suspense Fallback */}
-        <Suspense
-          key={`${searchQuery}-${selectedType}-${selectedStatus}`}
-          fallback={<EventSkeleton />}
-        >
-          <AsyncEventGrid
-            search={searchQuery}
-            type={selectedType}
-            status={selectedStatus}
-          />
-        </Suspense>
-      </div>
+      {/* Async Grid Container with Suspense Fallback */}
+      <Suspense
+        key={`${searchQuery}-${selectedType}-${selectedStatus}`}
+        fallback={<EventSkeleton />}
+      >
+        <AsyncEventGrid
+          search={searchQuery}
+          type={selectedType}
+          status={selectedStatus}
+        />
+      </Suspense>
     </div>
   );
 }
