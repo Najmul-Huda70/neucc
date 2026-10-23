@@ -107,7 +107,7 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ eventId: string }> }
 ) {
-  const auth = await verifyRole(["ADMIN", "MODERATOR"]);
+  const auth = await verifyRole(["ADMIN"]);
   if (!auth.isAuthorized) {
     return NextResponse.json({ success: false, message: auth.message }, { status: auth.status });
   }

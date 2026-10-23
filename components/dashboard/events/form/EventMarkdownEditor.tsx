@@ -30,7 +30,7 @@ export default function EventMarkdownEditor({
         3. Full Description (Markdown)
       </h2>
 
-      <div className="rounded-xl border border-(--border-color) overflow-hidden">
+      <div className="rounded-md border border-(--border-color) overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-(--border-color) bg-(--card-hover)/30 p-2">
           <div className="flex gap-1">
             <Button

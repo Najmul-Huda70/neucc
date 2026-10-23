@@ -4,7 +4,6 @@ export { default as EventAtAGlance } from "../../public/events/EventAtAGlance";
 export { default as EventDescriptionSection } from "../../public/events/EventDescriptionSection";
 export { default as EventForm } from "./EventForm";
 export { default as EventGrid } from "./EventGrid";
-export { default as EventSkeleton } from "./EventSkeleton";
 export { default as EventSponsorsSection } from "../../public/events/EventSponsorsSection";
 export { default as EventBasicInfo } from "./form/EventBasicInfo";
 export { default as EventBanners } from "./form/EventBanners";

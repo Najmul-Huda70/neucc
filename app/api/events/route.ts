@@ -91,7 +91,7 @@ export async function POST(req: Request) {
         description: body.description,
         committeeId: body.committeeId,
         status: body.status as EventStatus,
-        startDate: new Date(body.startDate), // 👈 Insert startDate
+        startDate: new Date(body.startDate), 
         endDate: body.endDate ? new Date(body.endDate) : null,
         cardBannerUrl: body.cardBannerUrl || null,
         detailBannerUrl: body.detailBannerUrl || null,
