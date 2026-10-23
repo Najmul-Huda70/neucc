@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { type Area } from "react-easy-crop";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { motion, AnimatePresence } from "framer-motion"; // 👈 Framer Motion import করা হলো
 import Button from "@/components/ui/Button";
 import { getCroppedImg } from "@/lib/cropImage";
 import { EventFormData, eventFormSchema } from "@/lib/validations/eventForm";
@@ -222,42 +223,82 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
     : "No active committee found";
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.4, ease: "easeOut" }}
+      className="mx-auto max-w-4xl space-y-6"
+    >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        {serverError && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs font-semibold text-red-600">
-            {serverError}
-          </div>
-        )}
+        {/* Error Alert with Smooth Animation */}
+        <AnimatePresence>
+          {serverError && (
+            <motion.div 
+              initial={{ opacity: 0, height: 0, scale: 0.95 }}
+              animate={{ opacity: 1, height: "auto", scale: 1 }}
+              exit={{ opacity: 0, height: 0, scale: 0.95 }}
+              transition={{ duration: 0.25 }}
+              className="overflow-hidden"
+            >
+              <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs font-semibold text-red-600">
+                {serverError}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        <EventBasicInfo
-          register={register}
-          errors={errors}
-          watch={watch}
-          event={event}
-          activeCommittee={activeCommittee}
-          committeeLabel={committeeLabel}
-        />
+        {/* Form Sections with Staggered Fade-in */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+        >
+          <EventBasicInfo
+            register={register}
+            errors={errors}
+            watch={watch}
+            event={event}
+            activeCommittee={activeCommittee}
+            committeeLabel={committeeLabel}
+          />
+        </motion.div>
 
-        <EventBanners
-          cardBannerPreview={cardBannerPreview}
-          detailBannerPreview={detailBannerPreview}
-          onBannerChange={handleBannerChange}
-          onAdjustCrop={handleAdjustCrop}
-          onRemoveBanner={handleRemoveBanner}
-        />
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+        >
+          <EventBanners
+            cardBannerPreview={cardBannerPreview}
+            detailBannerPreview={detailBannerPreview}
+            onBannerChange={handleBannerChange}
+            onAdjustCrop={handleAdjustCrop}
+            onRemoveBanner={handleRemoveBanner}
+          />
+        </motion.div>
 
-        <EventMarkdownEditor
-          register={register}
-          errors={errors}
-          watch={watch}
-          markdownView={markdownView}
-          setMarkdownView={setMarkdownView}
-          onMarkdownFile={handleMarkdownFile}
-        />
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.3 }}
+        >
+          <EventMarkdownEditor
+            register={register}
+            errors={errors}
+            watch={watch}
+            markdownView={markdownView}
+            setMarkdownView={setMarkdownView}
+            onMarkdownFile={handleMarkdownFile}
+          />
+        </motion.div>
 
         {/* Action Bar */}
-        <div className="flex items-center justify-end gap-3 pt-2">
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.4, delay: 0.4 }}
+          className="flex items-center justify-end gap-3 pt-2"
+        >
           <Button type="button" variant="secondary" onClick={() => router.back()}>
             Cancel
           </Button>
@@ -273,7 +314,7 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
               "Create Event"
             )}
           </Button>
-        </div>
+        </motion.div>
       </form>
 
       <EventImageCropperModal
@@ -288,6 +329,6 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
         cancelCrop={cancelCrop}
         applyCrop={applyCrop}
       />
-    </div>
+    </motion.div>
   );
 }

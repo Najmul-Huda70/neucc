@@ -129,11 +129,11 @@ export default function EventBanners({
             onDragLeave={(e) => handleDragLeave(e, "card")}
             onDrop={(e) => handleDrop(e, "card")}
             onPaste={(e) => handlePaste(e, "card")}
-            className="outline-none focus:ring-2 focus:ring-amber-500/50 rounded-2xl"
+            className="outline-none focus:ring-2 focus:ring-amber-500/50 rounded-md"
           >
             {cardBannerPreview ? (
               <div
-                className={`relative aspect-[2.2/1] w-full overflow-hidden rounded-2xl border transition-all duration-200 ${
+                className={`relative aspect-[2.2/1] w-full overflow-hidden rounded-md border transition-all duration-200 ${
                   isDraggingCard
                     ? "border-amber-500 ring-2 ring-amber-500/50 bg-amber-500/10"
                     : "border-(--border-color) bg-zinc-950 shadow-sm"
@@ -181,7 +181,7 @@ export default function EventBanners({
             ) : (
               <div
                 onClick={() => cardFileInputRef.current?.click()}
-                className={`flex aspect-[2.2/1] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed transition-all duration-200 cursor-pointer p-4 text-center ${
+                className={`flex aspect-[2.2/1] w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed transition-all duration-200 cursor-pointer p-4 text-center ${
                   isDraggingCard
                     ? "border-amber-500 bg-amber-500/10 text-amber-500 scale-[1.01]"
                     : "border-(--border-color) bg-(--bg-app)/50 text-(--text-muted) hover:border-amber-500/50 hover:bg-(--card-hover)"
@@ -218,11 +218,11 @@ export default function EventBanners({
             onDragLeave={(e) => handleDragLeave(e, "detail")}
             onDrop={(e) => handleDrop(e, "detail")}
             onPaste={(e) => handlePaste(e, "detail")}
-            className="outline-none focus:ring-2 focus:ring-amber-500/50 rounded-2xl"
+            className="outline-none focus:ring-2 focus:ring-amber-500/50 rounded-md"
           >
             {detailBannerPreview ? (
               <div
-                className={`relative aspect-[2.2/1] w-full overflow-hidden rounded-2xl border transition-all duration-200 ${
+                className={`relative aspect-[2.2/1] w-full overflow-hidden rounded-md border transition-all duration-200 ${
                   isDraggingDetail
                     ? "border-amber-500 ring-2 ring-amber-500/50 bg-amber-500/10"
                     : "border-(--border-color) bg-zinc-950 shadow-sm"
@@ -270,7 +270,7 @@ export default function EventBanners({
             ) : (
               <div
                 onClick={() => detailFileInputRef.current?.click()}
-                className={`flex aspect-[2.2/1] w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed transition-all duration-200 cursor-pointer p-4 text-center ${
+                className={`flex aspect-[2.2/1] w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed transition-all duration-200 cursor-pointer p-4 text-center ${
                   isDraggingDetail
                     ? "border-amber-500 bg-amber-500/10 text-amber-500 scale-[1.01]"
                     : "border-(--border-color) bg-(--bg-app)/50 text-(--text-muted) hover:border-amber-500/50 hover:bg-(--card-hover)"
