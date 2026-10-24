@@ -6,7 +6,7 @@ async function fetchHomeStats() {
     const [members, eventsHosted, firstCommittee, sponsorsCount] = await Promise.all([
       prisma.user.count({ where: { status: "ACTIVE" } }),
       prisma.events.count({
-        where: { status: { in: ["PUBLISHED", "COMPLETED"] } },
+        where: { status: { in: ["PUBLISHED"] } },
       }),
       prisma.committee.aggregate({ _min: { year: true } }),
       prisma.sponsor.count({

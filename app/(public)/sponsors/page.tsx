@@ -43,7 +43,7 @@ export default async function PublicSponsorsPage() {
   const [distinctEvents, sponsorRows] = await Promise.all([
     // Unique event types
     prisma.events.findMany({
-      where: { status: { in: ["PUBLISHED", "COMPLETED"] } },
+      where: { status: { in: ["PUBLISHED"] } },
       select: { type: true },
       distinct: ["type"],
     }),
