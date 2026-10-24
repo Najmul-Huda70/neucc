@@ -1,5 +1,10 @@
 import "server-only";
-import { prisma } from "@/lib/prisma"; // <- adjust to your Prisma client export
+import { prisma } from "@/lib/prisma";
+import {
+  EventStatus,
+  Status,
+  messageRole,
+} from "@/generated/prisma/enums"; // 👈 Your generated Prisma Enums path
 
 /**
  * Dashboard overview data layer.
@@ -29,7 +34,11 @@ export function dhakaParts(date: Date) {
 /** Active posts in active committees, e.g. "Executive 2026, General Secretary". */
 export async function getCurrentPosts(userId: string) {
   return prisma.userPost.findMany({
-    where: { userId, status: "ACTIVE", committee: { status: "ACTIVE" } },
+    where: {
+      userId,
+      status: Status.ACTIVE,
+      committee: { status: Status.ACTIVE },
+    },
     orderBy: { committee: { year: "desc" } },
     select: {
       post: { select: { postId: true, postTitle: true } },
@@ -50,7 +59,7 @@ const count = (n: number, word: string) =>
 
 export async function getNeedsAttention(
   role: Role,
-  userId: string,
+  userId: string
 ): Promise<AttentionItem[]> {
   const staff = role !== "MEMBER";
   const now = new Date();
@@ -61,7 +70,7 @@ export async function getNeedsAttention(
     draftsNoBanner,
     soonNoSponsor,
     unconfirmedSponsors,
-    completedNoPhotos,
+    publishedNoPhotos,
   ] = await Promise.all([
     // Notices issued in this user's name that they haven't approved yet
     prisma.notice.count({
@@ -70,7 +79,7 @@ export async function getNeedsAttention(
     staff
       ? prisma.events.count({
           where: {
-            status: "DRAFT",
+            status: EventStatus.DRAFT,
             OR: [{ cardBannerUrl: null }, { detailBannerUrl: null }],
           },
         })
@@ -78,7 +87,7 @@ export async function getNeedsAttention(
     staff
       ? prisma.events.count({
           where: {
-            status: "PUBLISHED",
+            status: EventStatus.PUBLISHED,
             startDate: { gte: now, lte: in7Days },
             eventSponsors: { none: { isPublic: true } },
           },
@@ -88,13 +97,18 @@ export async function getNeedsAttention(
       ? prisma.eventSponsor.count({
           where: {
             isPublic: false,
-            event: { status: { in: ["DRAFT", "PUBLISHED"] } },
+            event: {
+              status: { in: [EventStatus.DRAFT, EventStatus.PUBLISHED] },
+            },
           },
         })
       : 0,
     staff
       ? prisma.events.count({
-          where: { status: "COMPLETED", galleries: { none: {} } },
+          where: {
+            status: EventStatus.PUBLISHED,
+            galleries: { none: {} },
+          },
         })
       : 0,
   ]);
@@ -128,10 +142,10 @@ export async function getNeedsAttention(
       href: "/dashboard/sponsors",
       level: "normal",
     });
-  if (completedNoPhotos > 0)
+  if (publishedNoPhotos > 0)
     items.push({
       key: "no-photos",
-      message: `${count(completedNoPhotos, "completed event")} without gallery photos`,
+      message: `${count(publishedNoPhotos, "published event")} without gallery photos`,
       href: "/dashboard/gallery",
       level: "normal",
     });
@@ -148,8 +162,8 @@ export async function getRecentEvents(limit = 5) {
       title: true,
       type: true,
       startDate: true,
-      status:true,
-      vanue: true, // field name as spelled in the schema
+      status: true,
+      vanue: true,
     },
   });
 }
@@ -167,7 +181,8 @@ export async function getCalendarData(staff: boolean, ym?: string) {
   const rawEvents = await prisma.events.findMany({
     where: {
       startDate: { gte: from, lt: to },
-      status: staff ? { not: "CANCELLED" } : { in: ["PUBLISHED", "COMPLETED"] },
+      // Public view filter: show only PUBLISHED events
+      status: staff ? undefined : EventStatus.PUBLISHED,
     },
     orderBy: { startDate: "asc" },
     select: {
@@ -214,6 +229,7 @@ export async function getCalendarData(staff: boolean, ym?: string) {
     isCurrent: year === now.year && month === now.month,
   };
 }
+
 /* ───────────── Admin + Moderator ───────────── */
 
 export async function getContentStats() {
@@ -227,8 +243,8 @@ export async function getContentStats() {
     sponsors,
   ] = await Promise.all([
     prisma.events.count(),
-    prisma.events.count({ where: { status: "PUBLISHED" } }),
-    prisma.events.count({ where: { status: "DRAFT" } }),
+    prisma.events.count({ where: { status: EventStatus.PUBLISHED } }),
+    prisma.events.count({ where: { status: EventStatus.DRAFT } }),
     prisma.notice.count(),
     prisma.notice.count({ where: { isSignatoryApproved: false } }),
     prisma.gallery.count(),
@@ -247,7 +263,7 @@ export async function getContentStats() {
 
 export async function getRecentNotices(limit = 6) {
   return prisma.notice.findMany({
-    orderBy: { updatedAt: "desc" }, // updatedAt >= createdAt, so this is "latest activity"
+    orderBy: { updatedAt: "desc" },
     take: limit,
     select: {
       noticeId: true,
@@ -267,7 +283,10 @@ export async function getEventStatusSummary() {
     by: ["status"],
     _count: { _all: true },
   });
-  const summary = { DRAFT: 0, PUBLISHED: 0, COMPLETED: 0, CANCELLED: 0 };
+  const summary: Record<EventStatus, number> = {
+    DRAFT: 0,
+    PUBLISHED: 0,
+  };
   for (const r of rows) summary[r.status] = r._count._all;
   return summary;
 }
@@ -276,7 +295,7 @@ export async function getEventsPerMonth() {
   const { year } = dhakaParts(new Date());
   const rows = await prisma.events.findMany({
     where: {
-      status: { in: ["PUBLISHED", "COMPLETED"] },
+      status: EventStatus.PUBLISHED,
       startDate: {
         gte: new Date(Date.UTC(year, 0, 1) - DAY),
         lt: new Date(Date.UTC(year + 1, 0, 1) + DAY),
@@ -296,15 +315,13 @@ export async function getEventsPerMonth() {
 const TIER_ORDER = ["TITLE", "PLATINUM", "GOLD", "SILVER", "BRONZE", "PARTNER"];
 
 export async function getSponsorSnapshot() {
-  const live = { event: { status: { not: "CANCELLED" as const } } };
   const [byTier, confirmed, pending] = await Promise.all([
     prisma.eventSponsor.groupBy({
       by: ["tier"],
-      where: live,
       _count: { _all: true },
     }),
-    prisma.eventSponsor.count({ where: { ...live, isPublic: true } }),
-    prisma.eventSponsor.count({ where: { ...live, isPublic: false } }),
+    prisma.eventSponsor.count({ where: { isPublic: true } }),
+    prisma.eventSponsor.count({ where: { isPublic: false } }),
   ]);
 
   const tiers = byTier
@@ -312,7 +329,7 @@ export async function getSponsorSnapshot() {
     .sort(
       (a, b) =>
         (TIER_ORDER.indexOf(a.tier) + 1 || 99) -
-        (TIER_ORDER.indexOf(b.tier) + 1 || 99),
+        (TIER_ORDER.indexOf(b.tier) + 1 || 99)
     );
   return { tiers, confirmed, pending };
 }
@@ -330,8 +347,8 @@ export async function getRecentGallery(limit = 6) {
 export async function getPeopleStats() {
   const [users, activeUsers, activeCommittees, setting] = await Promise.all([
     prisma.user.count(),
-    prisma.user.count({ where: { status: "ACTIVE" } }),
-    prisma.committee.count({ where: { status: "ACTIVE" } }),
+    prisma.user.count({ where: { status: Status.ACTIVE } }),
+    prisma.committee.count({ where: { status: Status.ACTIVE } }),
     prisma.systemSetting.findFirst({ select: { isMembershipOpen: true } }),
   ]);
   return {
@@ -346,16 +363,14 @@ export async function getAdminChecks() {
   const { year } = dhakaParts(new Date());
   const [deactivatedUsers, expiredCommittees, unassignedPosts] =
     await Promise.all([
-      prisma.user.count({ where: { status: "DEACTIVATED" } }),
-      // Year is over but the committee is still ACTIVE
+      prisma.user.count({ where: { status: Status.DEACTIVATED } }),
       prisma.committee.count({
-        where: { status: "ACTIVE", year: { lt: year } },
+        where: { status: Status.ACTIVE, year: { lt: year } },
       }),
-      // Active post in an active committee that nobody holds
       prisma.post.count({
         where: {
-          status: "ACTIVE",
-          committee: { status: "ACTIVE" },
+          status: Status.ACTIVE,
+          committee: { status: Status.ACTIVE },
           user_posts: { none: {} },
         },
       }),
@@ -368,9 +383,12 @@ export async function getMessagesChecklist() {
     by: ["role"],
     _count: { _all: true },
   });
-  const has = (r: "CHAIRMAN" | "ADVISOR") =>
+  const has = (r: messageRole) =>
     rows.some((x) => x.role === r && x._count._all > 0);
-  return { chairman: has("CHAIRMAN"), advisor: has("ADVISOR") };
+  return {
+    chairman: has(messageRole.CHAIRMAN),
+    advisor: has(messageRole.ADVISOR),
+  };
 }
 
 /* ───────────── Account ───────────── */
@@ -381,7 +399,6 @@ export async function getAccountInfo(userId: string) {
     select: { role: true, status: true, createdAt: true, session: true },
   });
   if (!user) return null;
-  // Never pass the raw session id to the UI, only whether one exists
   return {
     role: user.role,
     status: user.status,

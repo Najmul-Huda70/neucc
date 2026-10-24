@@ -277,8 +277,6 @@ enum EventType {
 enum EventStatus {
   DRAFT // not visible publicly
   PUBLISHED // visible on public event pages
-  CANCELLED
-  COMPLETED
 }
 
 enum SponsorTier {
