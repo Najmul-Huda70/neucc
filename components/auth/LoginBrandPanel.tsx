@@ -51,7 +51,7 @@ export default function LoginBrandPanel() {
                 href="https://cse.neu.ac.bd"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs sm:text-sm font-semibold text-(--text-secondary) hover:text-(--text-primary) transition-colors line-clamp-1"
+                className="text-[12px] sm:text-[11px] font-semibold text-(--text-secondary) hover:text-(--text-primary) transition-colors line-clamp-1"
               >
                 Department of Computer Science & Engineering
               </Link>
@@ -125,36 +125,46 @@ export default function LoginBrandPanel() {
           </a>
         </div>
 
-        <div className="mt-12">
+        <div className="mt-12 space-y-4">
           <span
             className="block w-8 h-0.5 rounded-full mb-4"
             style={{ backgroundColor: "var(--text-secondary)" }}
           />
+
           <h2
-            className="text-2xl font-bold leading-snug mb-3 max-w-xs"
+            className="text-2xl font-bold leading-snug max-w-xs"
             style={{ color: "var(--text-primary)" }}
           >
             Your Computer Club community, all in one place.
           </h2>
+
           <p
             className="text-sm leading-relaxed max-w-xs"
             style={{ color: "var(--text-primary)", opacity: 0.65 }}
           >
             Only registered Computer Club members can sign in. Access events,
-            resources, and your member profile securely.
+            resources, and your member profile securely.<br/>Not a member yet?{" "}
+            <a
+              href="/membership"
+              className="font-semibold hover:underline"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Apply Now
+            </a>
           </p>
         </div>
 
         <div
-          className="mt-auto pt-6 flex items-center justify-between text-xs border-t"
+          className="hidden md:flex mt-auto pt-6 text-[10px] sm:text-[11px] border-t text-center sm:text-left"
           style={{
             color: "var(--text-primary)",
-            opacity: 0.6,
+            opacity: 0.65,
             borderColor: "var(--btn-secondary-border)",
           }}
         >
-          <span>Netrokona University</span>
-          <span>Developed by Najmul Huda</span>
+          <span>
+            © {new Date().getFullYear()} Computer Club, Dept. of CSE, Netrokona University. All rights reserved.
+          </span>
         </div>
       </div>
     </div>

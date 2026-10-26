@@ -15,7 +15,7 @@ const authRateLimitMap = new Map<string, { count: number; lastReset: number }>()
 const GENERAL_LIMIT = 30; // General API: 30 requests per 1 min
 const GENERAL_WINDOW = 60 * 1000;
 
-const AUTH_LIMIT = 5; // Auth/Login API: Max 5 attempts per 5 mins
+const AUTH_LIMIT = 5; // Auth/* API: Max 5 attempts per 5 mins
 const AUTH_WINDOW = 5 * 60 * 1000;
 
 async function verifyToken(token: string) {

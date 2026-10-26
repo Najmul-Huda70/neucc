@@ -1,6 +1,6 @@
 import Card from "@/components/ui/card/Card";
 import { UseFormRegister, FieldErrors, UseFormWatch } from "react-hook-form";
-import { EventFormData } from "@/lib/validations/eventForm";
+import { EventFormData } from "@/lib/validationSchema/eventForm";
 
 type Committee = {
   committeeId: string;

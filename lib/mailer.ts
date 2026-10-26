@@ -421,3 +421,45 @@ export async function sendMembershipOtpEmail({
 
   await transporter.sendMail(mailOptions);
 }
+/**
+ * Sends a notification email to the user after successful membership application submission.
+ */
+export async function sendMembershipPendingEmail(toEmail: string, name: string) {
+  try {
+    const content = `
+      <h3 style="color: #0f172a; margin-top: 0; font-size: 18px;">Membership Application Received</h3>
+      <p style="font-size: 15px; color: #334155;">Hello <strong>${name}</strong>,</p>
+      <p style="font-size: 14px; color: #475569; line-height: 1.5;">
+        Thank you for submitting your membership request to the NEU Computer Club. Your application has been received successfully and is currently <strong>pending admin approval</strong>.
+      </p>
+      
+      <!-- Info Highlight Box -->
+      <div style="background-color: #f8fafc; padding: 20px; border-left: 4px solid #288C83; border-radius: 6px; margin: 20px 0;">
+        <p style="margin: 0; font-size: 14px; color: #334155; line-height: 1.5;">
+          Please wait while an administrator reviews your application. You will be notified once your account is activated.
+        </p>
+        <p style="margin: 12px 0 0 0; font-size: 13px; color: #64748b;">
+          If you have any urgent queries, feel free to contact us at <strong>computerclub@neu.ac.bd</strong>.
+        </p>
+      </div>
+
+      <p style="font-size: 12px; color: #94a3b8; margin-top: 24px;">
+        ℹ️ If you did not submit this membership application, please ignore this email or notify administration immediately.
+      </p>
+    `;
+
+    const mailOptions = {
+      from: `"Netrokona University Computer Club" <${process.env.EMAIL_USER || "computerclub@neu.ac.bd"}>`,
+      to: toEmail,
+      subject: "🎉 Membership Request Submitted - NEU Computer Club",
+      html: clubHeaderAndFooter(content),
+      attachments: [logoAttachment],
+    };
+
+    await transporter.sendMail(mailOptions);
+    return { success: true };
+  } catch (error) {
+    console.error("Error sending membership pending email:", error);
+    return { success: false, error };
+  }
+}

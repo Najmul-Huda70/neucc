@@ -2,22 +2,30 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { SignJWT } from "jose";
 import { env } from "@/lib/env";
+import { z } from "zod";
+
+// Zod Schema for Verification
+const verifyOtpSchema = z.object({
+  email: z.string().trim().email("Invalid email format"),
+  otp: z.string().trim().length(6, "OTP must be exactly 6 digits").regex(/^\d+$/, "OTP must contain only numbers"),
+});
 
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => null);
-    const email = body?.email;
-    const otp = body?.otp;
-
-    if (!email || !otp || typeof email !== "string" || typeof otp !== "string") {
+    
+    // Zod Validation Check
+    const validationResult = verifyOtpSchema.safeParse(body);
+    if (!validationResult.success) {
       return NextResponse.json(
-        { error: "Email and OTP are required" },
+        { error: validationResult.error.issues[0].message },
         { status: 400 }
       );
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanOtp = otp.trim();
+    const { email, otp } = validationResult.data;
+    const cleanEmail = email.toLowerCase();
+    const cleanOtp = otp;
 
     const record = await prisma.otpVerification.findUnique({
       where: { email: cleanEmail },
@@ -51,11 +59,11 @@ export async function POST(req: Request) {
       where: { email: cleanEmail },
     }).catch(() => {});
 
-    // ২. SECURITY: jose দিয়ে টোকেন তৈরি (মেয়াদ ৫ মিনিট করা হলো)
+    // ২. SECURITY: jose দিয়ে টোকেন তৈরি (মেয়াদ ৫ মিনিট করা হলো)
     const secret = new TextEncoder().encode(env.JWT_SECRET || "fallback_secret_key");
     const verificationToken = await new SignJWT({ email: cleanEmail, verified: true })
       .setProtectedHeader({ alg: "HS256" })
-      .setExpirationTime("5m") // ৫ মিনিট সেট করা হয়েছে
+      .setExpirationTime("5m")
       .sign(secret);
 
     const response = NextResponse.json(
@@ -63,14 +71,14 @@ export async function POST(req: Request) {
       { status: 200 }
     );
 
-    // ৩. HTTP-only Cookie সেট করা (মেয়াদ ৫ মিনিট / ৩০০ সেকেন্ড)
+    // ৩. HTTP-only Cookie সেট করা
     response.cookies.set({
       name: "membership_verified",
       value: verificationToken,
       httpOnly: true,
       secure: env.NODE_ENV === "production",
       sameSite: "strict",
-      maxAge: 300, // ৫ মিনিট (৩০০ সেকেন্ড)
+      maxAge: 300,
       path: "/",
     });
 
