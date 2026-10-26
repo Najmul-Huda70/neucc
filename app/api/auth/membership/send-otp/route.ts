@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendMembershipOtpEmail } from "@/lib/mailer";
 import { getSystemSettings } from "@/lib/services/system-settings";
+import { z } from "zod"; // 👈 Zod ইম্পোর্ট করা হলো
+
+// Zod Schema for Send OTP
+const sendOtpSchema = z.object({
+  email: z.string().trim().email("Invalid email format"),
+});
 
 export async function POST(req: Request) {
   try {
@@ -15,13 +21,18 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json().catch(() => null);
-    const email = body?.email;
 
-    if (!email || typeof email !== "string") {
-      return NextResponse.json({ error: "Valid email is required" }, { status: 400 });
+    // Zod Validation Check
+    const validationResult = sendOtpSchema.safeParse(body);
+    if (!validationResult.success) {
+      return NextResponse.json(
+        { error: validationResult.error.issues[0].message },
+        { status: 400 }
+      );
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const { email } = validationResult.data;
+    const cleanEmail = email.toLowerCase();
 
     // 2. Check if email already registered
     const existingUser = await prisma.user.findUnique({

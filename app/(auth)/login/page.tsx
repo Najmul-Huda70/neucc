@@ -6,7 +6,7 @@ export default function LoginPage() {
   return (
     <main className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4">
       <div
-        className="w-full max-w-5xl grid lg:grid-cols-2 rounded-2xl border shadow-xl overflow-hidden"
+        className="w-full max-w-5xl grid lg:grid-cols-2 rounded-md border shadow-xl overflow-hidden"
         style={{
           backgroundColor: "var(--card-bg)",
           borderColor: "var(--btn-secondary-border)",

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { eventFormSchema } from "@/lib/validations/eventForm";
+import { eventFormSchema } from "@/lib/validationSchema/eventForm";
 
 describe("Event Form Validation Tests", () => {
   it("should successfully validate correct event input data", () => {

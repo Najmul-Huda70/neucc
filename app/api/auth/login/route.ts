@@ -2,47 +2,30 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
 import { z } from "zod";
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 
-// 1. Initialize Upstash Redis & Rate Limiter
-// Max 5 attempts per 60 seconds per IP address
-const ratelimit = new Ratelimit({
-  redis: Redis.fromEnv(),
-  limiter: Ratelimit.slidingWindow(5, "60 s"),
-  analytics: true,
-});
 
-// 2. Input Validation Schema
+// শক্তিশালী পাসওয়ার্ড রুল সহ Zod Schema
 const loginSchema = z.object({
   userId: z.string().min(1, "User ID is required").transform((val) => val.trim()),
   password: z.string().min(1, "Password is required"),
+  newPassword: z
+    .string()
+    .min(8, "New password must be at least 8 digits long.")
+    .regex(/[A-Z]/, "New password must contain at least one capital letter.")
+    .regex(/[a-z]/, "New password must contain at least one small letter.")
+    .regex(/[0-9]/, "New password must contain at least one number.")
+    .regex(/[^A-Za-z0-9]/, "New password must contain at least one extra character.")
+    .optional(),
+  confirmPassword: z.string().optional(),
   rememberMe: z.boolean().optional(),
 });
 
 export async function POST(req: Request) {
   try {
-    // 3. Rate Limiting Check (by IP address)
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "127.0.0.1";
-    const { success, limit, remaining, reset } = await ratelimit.limit(`login_rate_limit_${ip}`);
 
-    if (!success) {
-      return NextResponse.json(
-        { message: "Too many login attempts. Please try again after a minute." },
-        { 
-          status: 429,
-          headers: {
-            "X-RateLimit-Limit": limit.toString(),
-            "X-RateLimit-Remaining": remaining.toString(),
-            "X-RateLimit-Reset": reset.toString(),
-          }
-        }
-      );
-    }
-
-    // 4. In-bound Data Validation
     const body = await req.json();
     const validation = loginSchema.safeParse(body);
 
@@ -53,9 +36,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const { userId, password, rememberMe } = validation.data;
+    const { userId, password, newPassword, confirmPassword, rememberMe } = validation.data;
 
-    // 5. Database Query
     const user = await prisma.user.findUnique({
       where: { userId },
     });
@@ -67,22 +49,13 @@ export async function POST(req: Request) {
       );
     }
 
-    // 6. Account Status Check
-    if (user.status === "CLOSED") {
+    if (user.status === "CLOSED" || user.status === "DEACTIVATED") {
       return NextResponse.json(
-        { message: "Your account is closed. You cannot login." },
-        { status: 403 }
-      );
-    }
-     if (user.status === "DEACTIVATED") {
-      return NextResponse.json(
-        { message: "Your account is deactivated. You cannot login." },
+        { message: `Your account is ${user.status.toLowerCase()}. You cannot login.` },
         { status: 403 }
       );
     }
 
-
-    // 7. Password Verification
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       return NextResponse.json(
@@ -91,10 +64,39 @@ export async function POST(req: Request) {
       );
     }
 
-    // 8. Secret Key Check & Expiration Config
+    // Check if first-time password change is required
+    if (!user.isPasswordChanged) {
+      if (!newPassword || !confirmPassword) {
+        return NextResponse.json(
+          { 
+            requirePasswordChange: true, 
+            message: "First-time login: Please create a secure new password." 
+          },
+          { status: 200 }
+        );
+      }
+
+      if (newPassword !== confirmPassword) {
+        return NextResponse.json(
+          { message: "New passwords do not match." },
+          { status: 400 }
+        );
+      }
+
+      // Hash new password and update user status
+      const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+      await prisma.user.update({
+        where: { userId: user.userId },
+        data: {
+          password: hashedNewPassword,
+          isPasswordChanged: true,
+          status: "ACTIVE",
+        },
+      });
+    }
+
     const secretKey = env.JWT_SECRET;
     if (!secretKey) {
-      console.error("CRITICAL: JWT_SECRET environment variable is missing.");
       return NextResponse.json(
         { message: "Internal server error" },
         { status: 500 }
@@ -105,7 +107,6 @@ export async function POST(req: Request) {
     const jwtExpiresIn = rememberMe ? "30d" : "1d";
     const maxAgeSeconds = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
 
-    // 9. Sign JWT Token using `jose`
     const token = await new SignJWT({
       userId: user.userId,
       name: user.name,
@@ -117,7 +118,6 @@ export async function POST(req: Request) {
       .setExpirationTime(jwtExpiresIn)
       .sign(secret);
 
-    // 10. Response & Set HttpOnly Cookie
     const response = NextResponse.json(
       {
         message: "Login successful",

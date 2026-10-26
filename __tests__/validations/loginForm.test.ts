@@ -1,4 +1,4 @@
-import { loginSchema } from "@/lib/validations/auth";
+import { loginSchema } from "@/lib/validationSchema/loginForm";
 import { describe, it, expect } from "vitest";
 
 describe("Login Form Validation Schema", () => {
@@ -47,6 +47,23 @@ describe("Login Form Validation Schema", () => {
         expect(result.data.rememberMe).toBeUndefined();
       }
     });
+
+    it("should pass when valid newPassword and confirmPassword are provided for first-time login", () => {
+      const input = {
+        userId: "user123",
+        password: "oldPassword123",
+        newPassword: "SecurePassword@123",
+        confirmPassword: "SecurePassword@123",
+      };
+
+      const result = loginSchema.safeParse(input);
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.newPassword).toBe("SecurePassword@123");
+        expect(result.data.confirmPassword).toBe("SecurePassword@123");
+      }
+    });
   });
 
   describe("Invalid Inputs", () => {
@@ -90,6 +107,19 @@ describe("Login Form Validation Schema", () => {
       if (!result.success) {
         expect(result.error.issues[0].message).toBe("Password is required");
       }
+    });
+
+    it("should fail when newPassword does not meet complexity requirements", () => {
+      const input = {
+        userId: "user123",
+        password: "password123",
+        newPassword: "weak", // less than 8 chars, no capital letter, no special char, etc.
+        confirmPassword: "weak",
+      };
+
+      const result = loginSchema.safeParse(input);
+
+      expect(result.success).toBe(false);
     });
 
     it("should fail when data types are invalid", () => {

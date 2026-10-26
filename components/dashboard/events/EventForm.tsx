@@ -9,7 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, AnimatePresence } from "framer-motion"; // 👈 Framer Motion import করা হলো
 import Button from "@/components/ui/Button";
 import { getCroppedImg } from "@/lib/cropImage";
-import { EventFormData, eventFormSchema } from "@/lib/validations/eventForm";
+import { EventFormData, eventFormSchema } from "@/lib/validationSchema/eventForm";
 import EventBasicInfo from "./form/EventBasicInfo";
 import EventBanners from "./form/EventBanners";
 import EventMarkdownEditor from "./form/EventMarkdownEditor";

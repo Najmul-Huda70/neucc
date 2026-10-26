@@ -24,7 +24,7 @@ model User {
   // Forgot Password OTP Fields (store the OTP hashed, never plain text)
   resetOtp          String?
   resetOtpExpiresAt DateTime?
-
+  isPasswordChanged Boolean @default(false)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   refreshTokens RefreshToken[]
