@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { SignJWT } from "jose";
-import { env } from "@/lib/env";
 
 export async function POST(req: Request) {
   try {
+    // Parse request body safely
     const body = await req.json().catch(() => null);
     const userId = body?.userId;
     const otp = body?.otp;
 
+    // TODO: Add rate-limiting check here if required
+
+    // Validate presence and types of required fields
     if (!userId || !otp || typeof userId !== "string" || typeof otp !== "string") {
       return NextResponse.json(
         { message: "User ID and OTP are required" },
@@ -19,10 +21,12 @@ export async function POST(req: Request) {
     const cleanUserId = userId.trim().toUpperCase();
     const cleanOtp = otp.trim();
 
+    // Query user record from the database via Prisma
     const user = await prisma.user.findUnique({
       where: { userId: cleanUserId },
     });
 
+    // Verify user existence and active OTP state
     if (!user || !user.resetOtp || !user.resetOtpExpiresAt) {
       return NextResponse.json(
         { message: "Invalid request or OTP expired" },
@@ -30,7 +34,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Check Expiry Time first
+    // Verify if OTP has already expired
     if (new Date() > new Date(user.resetOtpExpiresAt)) {
       return NextResponse.json(
         { message: "OTP has expired. Please request a new one." },
@@ -38,7 +42,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Check OTP Match
+    // Verify if OTP matches
     if (user.resetOtp !== cleanOtp) {
       return NextResponse.json(
         { message: "Invalid OTP code" },
@@ -46,40 +50,28 @@ export async function POST(req: Request) {
       );
     }
 
-    // 1. SECURITY: Clear the OTP immediately so it can never be reused (Replay Attack prevention)
+    // Extend validity by 5 minutes from the current time
+    const extendedExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+    // Update resetOtpExpiresAt in the database
     await prisma.user.update({
       where: { userId: cleanUserId },
       data: {
-        resetOtp: null,
-        resetOtpExpiresAt: null,
+        resetOtpExpiresAt: extendedExpiresAt,
       },
     });
 
-    // 2. Optional Security: Generate a temporary secure cookie for the password reset step (5 mins validity)
-    const secret = new TextEncoder().encode(env.JWT_SECRET || "fallback_secret_key");
-    const resetToken = await new SignJWT({ userId: cleanUserId, canReset: true })
-      .setProtectedHeader({ alg: "HS256" })
-      .setExpirationTime("5m")
-      .sign(secret);
-
-    const response = NextResponse.json(
-      { message: "OTP verified successfully", success: true },
+    // Return the updated expiresAt timestamp in the JSON response
+    return NextResponse.json(
+      {
+        message: "OTP verified successfully",
+        success: true,
+        expiresAt: extendedExpiresAt.toISOString(),
+      },
       { status: 200 }
     );
-
-    // Set HTTP-only Cookie
-    response.cookies.set({
-      name: "password_reset_token",
-      value: resetToken,
-      httpOnly: true,
-      secure: env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 300, // 5 minutes
-      path: "/",
-    });
-
-    return response;
   } catch (error) {
+    // TODO: Log error to external error tracking service
     console.error("Verify OTP Error:", error);
     return NextResponse.json(
       { message: "Internal server error" },
