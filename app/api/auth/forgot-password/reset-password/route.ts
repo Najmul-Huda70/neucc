@@ -1,35 +1,27 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { resetPasswordSchema } from "@/lib/validationSchema";
 
 export async function POST(req: Request) {
   try {
     // Parse incoming request body safely
     const body = await req.json().catch(() => null);
-    const userId = body?.userId;
-    const otp = body?.otp;
-    const newPassword = body?.newPassword;
 
     // TODO: Implement rate limiting for password reset attempts
 
-    // 1. Validate that all required fields are present
-    if (!userId || !otp || !newPassword) {
+    // 1. Validate request body using Zod schema
+    const validation = resetPasswordSchema.safeParse(body);
+    if (!validation.success) {
       return NextResponse.json(
-        { message: "All fields are required" },
+        { message: validation.error.issues[0].message },
         { status: 400 }
       );
     }
 
-    // 2. Validate that the new password is at least 6 characters long
-    if (typeof newPassword !== "string" || newPassword.length < 6) {
-      return NextResponse.json(
-        { message: "Password must be at least 6 characters long" },
-        { status: 400 }
-      );
-    }
-
-    const cleanUserId = String(userId).trim().toUpperCase();
-    const cleanOtp = String(otp).trim();
+    const { userId, otp, newPassword } = validation.data;
+    const cleanUserId = userId.trim().toUpperCase();
+    const cleanOtp = otp.trim();
 
     // Query user record from PostgreSQL
     const user = await prisma.user.findUnique({

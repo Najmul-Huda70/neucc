@@ -8,7 +8,7 @@ export const redis = new Redis({
   token: env.UPSTASH_REDIS_REST_TOKEN!,
 });
 
-// ২. সাধারণ API রেট লিমিটার: প্রতি ১ মিনিটে ৩০টি রিকোয়েস্ট (Sliding Window)
+// 1. General API Rate Limiter: 30 requests per 1 minute (Sliding Window)
 export const generalRateLimiter = new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(30, "1 m"),
@@ -16,10 +16,10 @@ export const generalRateLimiter = new Ratelimit({
   prefix: "ratelimit:general",
 });
 
-// ৩. লগইন/Auth রেট লিমিটার: প্রতি ৫ মিনিটে সর্বোচ্চ ৫টি রিকোয়েস্ট
+// 2. Auth Endpoints Rate Limiter: 10 requests per 5 minutes (covers login, forgot-password, and membership)
 export const authRateLimiter = new Ratelimit({
   redis,
-  limiter: Ratelimit.slidingWindow(5, "5 m"),
+  limiter: Ratelimit.slidingWindow(10, "5 m"),
   analytics: true,
   prefix: "ratelimit:auth",
 });

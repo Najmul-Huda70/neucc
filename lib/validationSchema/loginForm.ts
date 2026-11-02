@@ -1,20 +1,13 @@
 // lib/validationSchema/loginForm.ts
 import { z } from "zod";
+import { strongPasswordSchema } from "./common";
 
 export const loginSchema = z
   .object({
     userId: z.string().trim().min(1, "User ID is required"),
     password: z.string().min(1, "Password is required"),
 
-    newPassword: z
-      .string()
-      .min(8, "New password must be at least 8 characters long.")
-      .regex(/[A-Z]/, "New password must contain at least one capital letter.")
-      .regex(/[a-z]/, "New password must contain at least one small letter.")
-      .regex(/[0-9]/, "New password must contain at least one number.")
-      .regex(/[^A-Za-z0-9]/, "New password must contain at least one special character.")
-      .optional()
-      .or(z.literal("")),
+    newPassword: strongPasswordSchema.optional().or(z.literal("")),
 
     confirmPassword: z.string().optional().or(z.literal("")),
 

@@ -2,6 +2,13 @@
 
 import { useState, useEffect } from "react";
 import toast, { Toaster } from "react-hot-toast";
+import {
+  sendOtpSchema,
+  verifyOtpSchema,
+  membershipRegistrationSchema,
+} from "@/lib/validationSchema";
+import { useAuthRateLimit } from "@/lib/hooks/useAuthRateLimit";
+import AuthRateLimitBanner from "@/components/auth/AuthRateLimitBanner";
 
 export default function MembershipFormClient() {
   const [formData, setFormData] = useState({
@@ -18,7 +25,15 @@ export default function MembershipFormClient() {
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
-  // OTP Resend Cooldown Timer
+  // Single Source of Truth (SSOT) Rate Limiting Hook
+  const {
+    isBlocked,
+    countdown: rateLimitCountdown,
+    formatCountdown,
+    handleRateLimitError,
+  } = useAuthRateLimit();
+
+  // OTP Resend Cooldown Timer (1s Interval)
   useEffect(() => {
     let timer: NodeJS.Timeout;
     if (cooldown > 0) {
@@ -27,6 +42,20 @@ export default function MembershipFormClient() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  // Helper to handle API errors, with rate limit handling via SSOT hook
+  const handleApiError = (
+    res: Response,
+    json: any,
+    fallbackMessage: string
+  ) => {
+    if (handleRateLimitError(res, json)) {
+      return;
+    }
+
+    const errorMsg = json?.error || json?.message || fallbackMessage;
+    toast.error(errorMsg);
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -34,11 +63,15 @@ export default function MembershipFormClient() {
   // Step 1: Send Verification OTP
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isBlocked) {
+      toast.error("Your IP is temporarily blocked due to repeated attempts.");
+      return;
+    }
     if (formData.website_hp) return; // Silent reject for bots
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email.trim())) {
-      toast.error("Please enter a valid email address");
+    const validation = sendOtpSchema.safeParse({ email: formData.email });
+    if (!validation.success) {
+      toast.error(validation.error.issues[0].message);
       return;
     }
 
@@ -47,19 +80,19 @@ export default function MembershipFormClient() {
       const res = await fetch("/api/auth/membership/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: formData.email.trim().toLowerCase() }),
+        body: JSON.stringify({ email: validation.data.email }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
 
-      if (res.ok && json.success) {
+      if (res.ok && json?.success) {
         toast.success("OTP sent to your email!");
         setStep("otp");
         setCooldown(60); // 60 seconds cooldown
       } else {
-        toast.error(json.error || "Failed to send OTP");
+        handleApiError(res, json, "Failed to send OTP");
       }
     } catch {
-      toast.error("Something went wrong. Try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -68,8 +101,17 @@ export default function MembershipFormClient() {
   // Step 2: Verify OTP
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.otp || formData.otp.trim().length !== 6) {
-      toast.error("Please enter a valid 6-digit OTP");
+    if (isBlocked) {
+      toast.error("Your IP is temporarily blocked due to repeated attempts.");
+      return;
+    }
+
+    const validation = verifyOtpSchema.safeParse({
+      email: formData.email,
+      otp: formData.otp,
+    });
+    if (!validation.success) {
+      toast.error(validation.error.issues[0].message);
       return;
     }
 
@@ -79,17 +121,17 @@ export default function MembershipFormClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: formData.email.trim().toLowerCase(),
-          otp: formData.otp.trim(),
+          email: validation.data.email,
+          otp: validation.data.otp,
         }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
 
-      if (res.ok && json.success) {
+      if (res.ok && json?.success) {
         toast.success("Email verified successfully!");
         setStep("details");
       } else {
-        toast.error(json.error || "Invalid or expired OTP");
+        handleApiError(res, json, "Invalid or expired OTP");
       }
     } catch {
       toast.error("Verification failed. Try again.");
@@ -101,15 +143,19 @@ export default function MembershipFormClient() {
   // Step 3: Complete Membership Registration
   const handleFinalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    const sessionRegex = /^\d{4}-\d{2}$/;
-    if (!sessionRegex.test(formData.session.trim())) {
-      toast.error("Invalid Session format. Use structure like '2022-23'");
+    if (isBlocked) {
+      toast.error("Your IP is temporarily blocked due to repeated attempts.");
       return;
     }
 
-    if (formData.name.trim().length < 3) {
-      toast.error("Name must be at least 3 characters long");
+    const validation = membershipRegistrationSchema.safeParse({
+      email: formData.email,
+      userId: formData.userId,
+      name: formData.name,
+      session: formData.session,
+    });
+    if (!validation.success) {
+      toast.error(validation.error.issues[0].message);
       return;
     }
 
@@ -118,22 +164,17 @@ export default function MembershipFormClient() {
       const res = await fetch("/api/auth/membership", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: formData.email.trim().toLowerCase(),
-          userId: formData.userId.trim(),
-          name: formData.name.trim(),
-          session: formData.session.trim(),
-        }),
+        body: JSON.stringify(validation.data),
       });
 
-      const json = await res.json();
+      const json = await res.json().catch(() => null);
 
-      if (res.ok && json.success) {
+      if (res.ok && json?.success) {
         toast.success("Registration successful! Your account is pending activation.");
         setFormData({ email: "", otp: "", userId: "", name: "", session: "", website_hp: "" });
         setStep("email");
       } else {
-        toast.error(json.error || json.message || "Registration failed");
+        handleApiError(res, json, "Registration failed");
       }
     } catch {
       toast.error("Something went wrong. Please try again.");
@@ -153,6 +194,14 @@ export default function MembershipFormClient() {
           {step === "otp" && "Step 2: Enter the 6-digit OTP sent to your email"}
           {step === "details" && "Step 3: Fill in your personal details to complete registration"}
         </p>
+
+        {/* Dynamic Rate Limit Warning & Countdown Banner */}
+        <AuthRateLimitBanner
+          isBlocked={isBlocked}
+          countdown={rateLimitCountdown}
+          formatCountdown={formatCountdown}
+          className="w-full mb-6"
+        />
 
         {/* Hidden Honeypot Field */}
         <div className="hidden" aria-hidden="true">
@@ -177,22 +226,25 @@ export default function MembershipFormClient() {
                 type="email"
                 name="email"
                 placeholder="student@neu.ac.bd"
+                disabled={loading || isBlocked}
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg)"
+                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
             </div>
             <button
               type="submit"
-              disabled={loading || cooldown > 0}
-              className="w-full mt-2 py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer shadow-md"
+              disabled={loading || cooldown > 0 || isBlocked}
+              className="w-full mt-2 py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md"
             >
-              {loading
-                ? "Sending OTP..."
-                : cooldown > 0
-                  ? `Resend OTP in ${cooldown}s`
-                  : "Send Verification OTP"}
+              {isBlocked && rateLimitCountdown !== null
+                ? `Wait ${formatCountdown(rateLimitCountdown)}`
+                : loading
+                  ? "Sending OTP..."
+                  : cooldown > 0
+                    ? `Resend OTP in ${cooldown}s`
+                    : "Send Verification OTP"}
             </button>
           </form>
         )}
@@ -209,9 +261,10 @@ export default function MembershipFormClient() {
                 name="otp"
                 maxLength={6}
                 placeholder="Enter 6-digit OTP"
+                disabled={loading || isBlocked}
                 value={formData.otp}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm tracking-widest text-center font-bold text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg)"
+                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm tracking-widest text-center font-bold text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
             </div>
@@ -219,16 +272,21 @@ export default function MembershipFormClient() {
               <button
                 type="button"
                 onClick={() => setStep("email")}
-                className="w-1/3 py-3 px-4 rounded-sm border border-(--border-color) text-xs font-semibold hover:bg-(--bg-app) text-(--text-primary)"
+                disabled={loading || isBlocked}
+                className="w-1/3 py-3 px-4 rounded-sm border border-(--border-color) text-xs font-semibold hover:bg-(--bg-app) text-(--text-primary) disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Change Email
               </button>
               <button
                 type="submit"
-                disabled={loading}
-                className="w-2/3 py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer shadow-md"
+                disabled={loading || isBlocked}
+                className="w-2/3 py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md"
               >
-                {loading ? "Verifying..." : "Verify OTP"}
+                {isBlocked && rateLimitCountdown !== null
+                  ? `Wait ${formatCountdown(rateLimitCountdown)}`
+                  : loading
+                    ? "Verifying..."
+                    : "Verify OTP"}
               </button>
             </div>
           </form>
@@ -257,9 +315,10 @@ export default function MembershipFormClient() {
                 type="text"
                 name="userId"
                 placeholder="e.g. 20221001"
+                disabled={loading || isBlocked}
                 value={formData.userId}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg)"
+                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
             </div>
@@ -272,9 +331,10 @@ export default function MembershipFormClient() {
                 type="text"
                 name="name"
                 placeholder="Enter your full name"
+                disabled={loading || isBlocked}
                 value={formData.name}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg)"
+                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
             </div>
@@ -287,19 +347,24 @@ export default function MembershipFormClient() {
                 type="text"
                 name="session"
                 placeholder="e.g. 2022-23"
+                disabled={loading || isBlocked}
                 value={formData.session}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg)"
+                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
             </div>
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full mt-2 py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer shadow-md"
+              disabled={loading || isBlocked}
+              className="w-full mt-2 py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md"
             >
-              {loading ? "Submitting..." : "Submit Registration"}
+              {isBlocked && rateLimitCountdown !== null
+                ? `Wait ${formatCountdown(rateLimitCountdown)}`
+                : loading
+                  ? "Submitting..."
+                  : "Submit Registration"}
             </button>
           </form>
         )}

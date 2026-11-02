@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendPasswordResetOtpEmail } from "@/lib/mailer";
+import { forgotPasswordSendOtpSchema } from "@/lib/validationSchema";
 
 // Helper function to safely mask email
 function maskEmail(email: string): string {
@@ -16,15 +17,19 @@ function maskEmail(email: string): string {
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => null);
-    const identifier = body?.identifier;
 
-    if (!identifier || typeof identifier !== "string") {
+    // TODO: Add rate limiting for OTP send requests
+
+    // 1. Validate request body with Zod schema
+    const validation = forgotPasswordSendOtpSchema.safeParse(body);
+    if (!validation.success) {
       return NextResponse.json(
-        { message: "Valid User ID or Email is required" },
+        { message: validation.error.issues[0].message },
         { status: 400 }
       );
     }
 
+    const { identifier } = validation.data;
     const cleanIdentifier = identifier.trim();
 
     // User ID বা Email দিয়ে ইউজার খোঁজা

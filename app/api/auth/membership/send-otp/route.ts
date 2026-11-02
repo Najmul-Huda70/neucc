@@ -2,12 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendMembershipOtpEmail } from "@/lib/mailer";
 import { getSystemSettings } from "@/lib/services/system-settings";
-import { z } from "zod"; // 👈 Zod ইম্পোর্ট করা হলো
-
-// Zod Schema for Send OTP
-const sendOtpSchema = z.object({
-  email: z.string().trim().email("Invalid email format"),
-});
+import { sendOtpSchema } from "@/lib/validationSchema";
 
 export async function POST(req: Request) {
   try {

@@ -8,6 +8,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
 import { Eye, EyeOff } from "lucide-react";
 import { loginSchema, LoginInput } from "@/lib/validationSchema";
+import PasswordRequirements from "@/components/auth/forgot-password/PasswordRequirements";
+import { useAuthRateLimit } from "@/lib/hooks/useAuthRateLimit";
+import AuthRateLimitBanner from "@/components/auth/AuthRateLimitBanner";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -18,7 +21,14 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [countdown, setCountdown] = useState<number | null>(null);
+
+  // Single Source of Truth (SSOT) Rate Limiting Hook
+  const {
+    isBlocked: isFormBlocked,
+    countdown,
+    formatCountdown,
+    handleRateLimitError,
+  } = useAuthRateLimit();
 
   const processedError = useRef<string | null>(null);
 
@@ -40,39 +50,8 @@ export default function LoginForm() {
     mode: "onTouched",
   });
 
-  // Watch fields for live checklist update
+  // Watch field for live checklist update
   const watchedNewPassword = watch("newPassword") || "";
-  const hasMinLength = watchedNewPassword.length >= 8;
-  const hasUpperCase = /[A-Z]/.test(watchedNewPassword);
-  const hasLowerCase = /[a-z]/.test(watchedNewPassword);
-  const hasNumber = /[0-9]/.test(watchedNewPassword);
-  const hasSpecialChar = /[^A-Za-z0-9]/.test(watchedNewPassword);
-
-  // Live Countdown Timer (1s Interval)
-  useEffect(() => {
-    if (countdown === null || countdown <= 0) return;
-
-    const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev === null || prev <= 1) {
-          clearInterval(timer);
-          setErrorMessage("");
-          return null;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [countdown]);
-
-  const formatCountdown = (totalSeconds: number) => {
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-  };
-
-  const isFormBlocked = countdown !== null && countdown > 0;
 
   // Form Submission Handler
   const onSubmit = async (values: LoginInput) => {
@@ -97,11 +76,10 @@ export default function LoginForm() {
         body: JSON.stringify(payload),
       });
 
-      // 429 Too Many Requests Handling
+      // 429 Too Many Requests Handling via SSOT hook
       if (response.status === 429) {
-        const retryAfterHeader = response.headers.get("Retry-After");
-        const retrySeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) : 300;
-        setCountdown(retrySeconds);
+        const data = await response.json().catch(() => null);
+        handleRateLimitError(response, data);
         return;
       }
 
@@ -191,13 +169,11 @@ export default function LoginForm() {
 
       {/* Dynamic Error & Live Countdown Display */}
       {isFormBlocked ? (
-        <div
-          className="w-full max-w-sm mb-6 p-3 rounded-sm text-sm text-center font-semibold bg-red-500/10 border border-red-500/20"
-          style={{ color: "var(--text-important)" }}
-        >
-          Too many login attempts. Please try again after{" "}
-          <span className="font-mono tracking-wider">{formatCountdown(countdown)}</span> minute(s).
-        </div>
+        <AuthRateLimitBanner
+          isBlocked={isFormBlocked}
+          countdown={countdown}
+          formatCountdown={formatCountdown}
+        />
       ) : errorMessage ? (
         <div
           className="w-full max-w-sm mb-6 p-3 rounded-sm text-sm text-center font-semibold bg-red-500/10 border border-red-500/20"
@@ -360,7 +336,11 @@ export default function LoginForm() {
                   color: "var(--btn-primary-text)",
                 }}
               >
-                {isSubmitting ? "Signing in..." : isFormBlocked ? `Wait ${formatCountdown(countdown)}` : "Log in"}
+                {isSubmitting
+                  ? "Signing in..."
+                  : isFormBlocked && countdown !== null
+                  ? `Wait ${formatCountdown(countdown)}`
+                  : "Log in"}
               </button>
             </form>
           </div>
@@ -383,26 +363,7 @@ export default function LoginForm() {
         <div className="w-full grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-8 md:gap-10">
           {/* Left Column: Password Checklist */}
           <div className="w-full flex justify-center md:justify-end">
-            <div className="w-full max-w-[320px] space-y-1.5 text-xs sm:text-sm">
-              <p className="font-semibold text-sm sm:text-base mb-2" style={{ color: "var(--text-primary)" }}>
-                Password must contain:
-              </p>
-              <p className={hasMinLength ? "text-green-600 font-medium" : "text-gray-400"}>
-                ✓ Minimum 8 digits/characters
-              </p>
-              <p className={hasUpperCase ? "text-green-600 font-medium" : "text-gray-400"}>
-                ✓ At least one capital letter (A-Z)
-              </p>
-              <p className={hasLowerCase ? "text-green-600 font-medium" : "text-gray-400"}>
-                ✓ At least one small letter (a-z)
-              </p>
-              <p className={hasNumber ? "text-green-600 font-medium" : "text-gray-400"}>
-                ✓ At least one number (0-9)
-              </p>
-              <p className={hasSpecialChar ? "text-green-600 font-medium" : "text-gray-400"}>
-                ✓ At least one special character (e.g. @, #, $, !)
-              </p>
-            </div>
+            <PasswordRequirements password={watchedNewPassword} />
           </div>
 
           {/* Center Solid Divider Line */}
@@ -503,7 +464,11 @@ export default function LoginForm() {
                   color: "var(--btn-primary-text)",
                 }}
               >
-                {isSubmitting ? "Updating Password..." : isFormBlocked ? `Wait ${formatCountdown(countdown)}` : "Reset Password"}
+                {isSubmitting
+                  ? "Updating Password..."
+                  : isFormBlocked && countdown !== null
+                  ? `Wait ${formatCountdown(countdown)}`
+                  : "Reset Password"}
               </button>
             </form>
           </div>

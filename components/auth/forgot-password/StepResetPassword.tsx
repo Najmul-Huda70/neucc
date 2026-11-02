@@ -4,30 +4,14 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import toast from "react-hot-toast";
 import { Eye, EyeOff, Clock } from "lucide-react";
+import {
+  resetPasswordFormSchema,
+  type ResetPasswordFormInput,
+} from "@/lib/validationSchema";
 import PasswordRequirements from "@/components/auth/forgot-password/PasswordRequirements";
 import ForgotPasswordNavigation from "./forgotPasswordNavigation";
-
-// 1. Zod Validation Schema
-const resetPasswordSchema = z
-  .object({
-    newPassword: z
-      .string()
-      .min(6, "Password must be at least 6 characters long")
-      .regex(/[A-Z]/, "Must include at least one uppercase letter")
-      .regex(/[a-z]/, "Must include at least one lowercase letter")
-      .regex(/[0-9]/, "Must include at least one number")
-      .regex(/[^A-Za-z0-9]/, "Must include at least one special character"),
-    confirmPassword: z.string().min(1, "Please confirm your password"),
-  })
-  .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
-
-type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 interface StepResetPasswordProps {
   email: string;
@@ -36,6 +20,10 @@ interface StepResetPasswordProps {
   otp?: string;
   onSuccess?: () => void;
   onExpire?: () => void;
+  isBlocked?: boolean;
+  countdown?: number | null;
+  formatCountdown?: (totalSeconds: number) => string;
+  handleRateLimitError?: (res: Response, json?: any) => boolean;
 }
 
 export function StepResetPassword({
@@ -45,6 +33,10 @@ export function StepResetPassword({
   otp = "",
   onSuccess,
   onExpire,
+  isBlocked = false,
+  countdown = null,
+  formatCountdown,
+  handleRateLimitError,
 }: StepResetPasswordProps) {
   const router = useRouter();
 
@@ -64,8 +56,8 @@ export function StepResetPassword({
     watch,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<ResetPasswordFormData>({
-    resolver: zodResolver(resetPasswordSchema),
+  } = useForm<ResetPasswordFormInput>({
+    resolver: zodResolver(resetPasswordFormSchema),
     mode: "onChange",
     defaultValues: {
       newPassword: "",
@@ -118,7 +110,8 @@ export function StepResetPassword({
   };
 
   // Form submission handler
-  const onSubmit = async (data: ResetPasswordFormData) => {
+  const onSubmit = async (data: ResetPasswordFormInput) => {
+    if (isBlocked) return;
     setErrorMessage("");
 
     if (isExpired) {
@@ -140,10 +133,17 @@ export function StepResetPassword({
         }),
       });
 
-      const responseData = await res.json();
+      const responseData = await res.json().catch(() => null);
+
+      if (res.status === 429) {
+        if (handleRateLimitError) {
+          handleRateLimitError(res, responseData);
+        }
+        return;
+      }
 
       if (!res.ok) {
-        throw new Error(responseData.message || "Failed to reset password");
+        throw new Error(responseData?.message || "Failed to reset password");
       }
 
       toast.success("Password reset successfully! Redirecting...");
@@ -156,7 +156,7 @@ export function StepResetPassword({
         window.history.replaceState(null, "", window.location.pathname);
       }
 
-      // TODO: Execute custom success handler or redirect
+      // Execute custom success handler or redirect
       if (onSuccess) {
         onSuccess();
       } else {
@@ -239,10 +239,10 @@ export function StepResetPassword({
                 <input
                   id="newPassword"
                   type={showPassword ? "text" : "password"}
-                  disabled={isExpired || isSubmitting}
+                  disabled={isExpired || isSubmitting || isBlocked}
                   placeholder="Enter strong new password"
                   {...register("newPassword")}
-                  className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50"
+                  className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     backgroundColor: "var(--stat-card-bg)",
                     color: "var(--text-primary)",
@@ -253,8 +253,9 @@ export function StepResetPassword({
                 />
                 <button
                   type="button"
+                  disabled={isBlocked}
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer disabled:opacity-40"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {showPassword ? (
@@ -284,10 +285,10 @@ export function StepResetPassword({
                 <input
                   id="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
-                  disabled={isExpired || isSubmitting}
+                  disabled={isExpired || isSubmitting || isBlocked}
                   placeholder="Re-enter new password"
                   {...register("confirmPassword")}
-                  className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50"
+                  className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     backgroundColor: "var(--stat-card-bg)",
                     color: "var(--text-primary)",
@@ -298,8 +299,9 @@ export function StepResetPassword({
                 />
                 <button
                   type="button"
+                  disabled={isBlocked}
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer disabled:opacity-40"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {showConfirmPassword ? (
@@ -319,14 +321,18 @@ export function StepResetPassword({
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={isExpired || isSubmitting}
-              className="w-full py-3 rounded-sm font-semibold text-sm tracking-wide transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer shadow-sm"
+              disabled={isExpired || isSubmitting || isBlocked}
+              className="w-full py-3 rounded-sm font-semibold text-sm tracking-wide transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
               style={{
                 backgroundColor: "var(--btn-primary-bg)",
                 color: "var(--btn-primary-text)",
               }}
             >
-              {isSubmitting ? "Updating Password..." : "Reset Password"}
+              {isSubmitting
+                ? "Updating Password..."
+                : isBlocked && countdown !== null && formatCountdown
+                ? `Wait ${formatCountdown(countdown)}`
+                : "Reset Password"}
             </button>
 
             {/* Simple Text Error (No Card, No Background) */}
