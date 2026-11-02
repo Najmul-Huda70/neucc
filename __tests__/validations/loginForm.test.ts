@@ -48,6 +48,18 @@ describe("Login Form Validation Schema", () => {
       }
     });
 
+    it("should pass when newPassword and confirmPassword are empty strings (standard login with blank fields)", () => {
+      const input = {
+        userId: "user123",
+        password: "password123",
+        newPassword: "",
+        confirmPassword: "",
+      };
+
+      const result = loginSchema.safeParse(input);
+      expect(result.success).toBe(true);
+    });
+
     it("should pass when valid newPassword and confirmPassword are provided for first-time login", () => {
       const input = {
         userId: "user123",
@@ -113,7 +125,7 @@ describe("Login Form Validation Schema", () => {
       const input = {
         userId: "user123",
         password: "password123",
-        newPassword: "weak", // less than 8 chars, no capital letter, no special char, etc.
+        newPassword: "weak", // less than 8 chars, no uppercase, no special char
         confirmPassword: "weak",
       };
 
@@ -124,14 +136,76 @@ describe("Login Form Validation Schema", () => {
 
     it("should fail when data types are invalid", () => {
       const input = {
-        userId: 12345, // invalid type (number)
+        userId: 12345,
         password: "password123",
-        rememberMe: "true", // invalid type (string)
+        rememberMe: "true",
       };
 
       const result = loginSchema.safeParse(input);
 
       expect(result.success).toBe(false);
+    });
+  });
+
+  // নতুন superRefine লজিকের টেস্টগুলো
+  describe("First-Time Password Change Rules (superRefine)", () => {
+    it("should fail when newPassword is provided but confirmPassword is empty", () => {
+      const input = {
+        userId: "user123",
+        password: "oldPassword123",
+        newPassword: "NewStrongPassword123@",
+        confirmPassword: "",
+      };
+
+      const result = loginSchema.safeParse(input);
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const confirmError = result.error.issues.find((issue) =>
+          issue.path.includes("confirmPassword")
+        );
+        expect(confirmError?.message).toBe("Please confirm your new password.");
+      }
+    });
+
+    it("should fail when newPassword and confirmPassword do not match", () => {
+      const input = {
+        userId: "user123",
+        password: "oldPassword123",
+        newPassword: "NewStrongPassword123@",
+        confirmPassword: "DifferentPassword123@",
+      };
+
+      const result = loginSchema.safeParse(input);
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const matchError = result.error.issues.find((issue) =>
+          issue.path.includes("confirmPassword")
+        );
+        expect(matchError?.message).toBe("New passwords do not match.");
+      }
+    });
+
+    it("should fail when newPassword is identical to current password", () => {
+      const input = {
+        userId: "user123",
+        password: "SamePassword123@",
+        newPassword: "SamePassword123@",
+        confirmPassword: "SamePassword123@",
+      };
+
+      const result = loginSchema.safeParse(input);
+
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        const samePassError = result.error.issues.find((issue) =>
+          issue.path.includes("newPassword")
+        );
+        expect(samePassError?.message).toBe(
+          "New password cannot be the same as your current password."
+        );
+      }
     });
   });
 });

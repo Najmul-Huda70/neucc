@@ -1,102 +1,132 @@
+// middleware.ts
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
-import { env } from "./lib/env";
+import { generalRateLimiter, authRateLimiter, redis } from "./lib/ratelimit";
 
 const PRIVATE_PATH_PREFIX = "/dashboard";
-const ADMIN_ONLY_PATHS = ["/dashboard/committees", "/dashboard/users","/dashboard/sarok","/dashboard/messages","/dashboard/system-settings"];
-const MODERATOR_OR_ADMIN_PATHS = ["/dashboard/events","/dashboard/notice","/dashboard/gallery","/dashboard/sponsors"];
-
-// Separate Rate Limit Maps
-const generalRateLimitMap = new Map<string, { count: number; lastReset: number }>();
-const authRateLimitMap = new Map<string, { count: number; lastReset: number }>();
-
-// Configs
-const GENERAL_LIMIT = 30; // General API: 30 requests per 1 min
-const GENERAL_WINDOW = 60 * 1000;
-
-const AUTH_LIMIT = 5; // Auth/* API: Max 5 attempts per 5 mins
-const AUTH_WINDOW = 5 * 60 * 1000;
+const ADMIN_ONLY_PATHS = [
+  "/dashboard/committees",
+  "/dashboard/users",
+  "/dashboard/sarok",
+  "/dashboard/messages",
+  "/dashboard/system-settings",
+];
+const MODERATOR_OR_ADMIN_PATHS = [
+  "/dashboard/events",
+  "/dashboard/notice",
+  "/dashboard/gallery",
+  "/dashboard/sponsors",
+];
 
 async function verifyToken(token: string) {
   try {
-    const secret = new TextEncoder().encode(
-      env.JWT_SECRET 
-    );
+    const secret = new TextEncoder().encode(process.env.JWT_SECRET);
     const { payload } = await jwtVerify(token, secret);
     return { valid: true, payload };
-  } catch (error) {
+  } catch {
     return { valid: false, payload: null };
   }
-}
-
-// Flexible Rate Limiter Helper
-function checkRateLimit(
-  req: NextRequest,
-  storageMap: Map<string, { count: number; lastReset: number }>,
-  maxLimit: number,
-  windowMs: number,
-  customErrorMessage: string
-) {
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    "127.0.0.1";
-
-  const now = Date.now();
-  const userRate = storageMap.get(ip) || { count: 0, lastReset: now };
-
-  if (now - userRate.lastReset > windowMs) {
-    userRate.count = 0;
-    userRate.lastReset = now;
-  }
-
-  userRate.count += 1;
-  storageMap.set(ip, userRate);
-
-  if (userRate.count > maxLimit) {
-    return NextResponse.json(
-      { success: false, message: customErrorMessage },
-      { status: 429 }
-    );
-  }
-
-  return null;
 }
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // 1. API Route-wise Rate Limiting
-  if (pathname.startsWith("/api")) {
-    // Specific protection for Login/Auth endpoints (Brute-Force Guard)
-    if (pathname.startsWith("/api/auth")) {
-      const authLimitError = checkRateLimit(
-        req,
-        authRateLimitMap,
-        AUTH_LIMIT,
-        AUTH_WINDOW,
-        "Too many login attempts. Please try again after 5 minutes."
+  // ক্লায়েন্ট আইপি বের করা
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    req.headers.get("x-real-ip") ??
+    "127.0.0.1";
+
+// ১. API রুট রেট লিমিটিং (Redis দিয়ে)
+if (pathname.startsWith("/api")) {
+  if (pathname.startsWith("/api/auth")) {
+    const penaltyKey = `penalty:auth:${ip}`;
+    const ttlRemaining = await redis.ttl(penaltyKey);
+
+    // ১. ইউজার অলরেডি পেনাল্টি ব্লকে থাকলে ডায়নামিক মিনিট ও সেকেন্ড দেখাবে
+    if (ttlRemaining > 0) {
+      const minutes = Math.floor(ttlRemaining / 60);
+      const seconds = ttlRemaining % 60;
+      // প্যাডিং দিয়ে সুন্দর mm:ss ফরম্যাট (যেমন: 04:35)
+      const formattedTime = `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Too many login attempts. Please try again after ${formattedTime} minute(s).`,
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": ttlRemaining.toString(),
+          },
+        }
       );
-      if (authLimitError) return authLimitError;
-    } else {
-      // General API Limit
-      const generalLimitError = checkRateLimit(
-        req,
-        generalRateLimitMap,
-        GENERAL_LIMIT,
-        GENERAL_WINDOW,
-        "Too many requests. Maximum 30 requests allowed per minute."
-      );
-      if (generalLimitError) return generalLimitError;
     }
 
-    return NextResponse.next();
+    // ২. Auth endpoints: প্রতি ৫ মিনিটে সর্বোচ্চ ৫টি attempt চেক
+    const { success, limit, remaining, reset } = await authRateLimiter.limit(ip);
+
+   if (!success) {
+      const PENALTY_SECONDS = 5 * 60; // ৩০০ সেকেন্ড (৫ মিনিট)
+      await redis.set(penaltyKey, "blocked", { ex: PENALTY_SECONDS });
+
+      // ডাইনামিক mm:ss ফরম্যাট ক্যালকুলেশন
+      const initialMinutes = Math.floor(PENALTY_SECONDS / 60);
+      const initialSeconds = PENALTY_SECONDS % 60;
+      const formattedInitialTime = `${initialMinutes.toString().padStart(2, "0")}:${initialSeconds.toString().padStart(2, "0")}`;
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Too many login attempts. You are blocked. Please try again after ${formattedInitialTime} minute(s).`,
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": PENALTY_SECONDS.toString(),
+            "X-RateLimit-Limit": limit.toString(),
+            "X-RateLimit-Remaining": remaining.toString(),
+            "X-RateLimit-Reset": reset.toString(),
+          },
+        }
+      );
+    }
+  } else {
+    // General API: ৩০ রিকোয়েস্ট প্রতি ১ মিনিটে
+    const { success, limit, remaining, reset } = await generalRateLimiter.limit(ip);
+
+    if (!success) {
+      const retryAfterSeconds = Math.max(1, Math.ceil((reset - Date.now()) / 1000));
+      const minutes = Math.floor(retryAfterSeconds / 60);
+      const seconds = retryAfterSeconds % 60;
+      const formattedTime = `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Too many requests. Limit exceeded. Please try again after ${formattedTime}.`,
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": retryAfterSeconds.toString(),
+            "X-RateLimit-Limit": limit.toString(),
+            "X-RateLimit-Remaining": remaining.toString(),
+            "X-RateLimit-Reset": reset.toString(),
+          },
+        }
+      );
+    }
   }
+
+  return NextResponse.next();
+}
 
   const token = req.cookies.get("token")?.value;
 
-  // 2. Login Page Check
+  // ২. Login Page Check
   if (pathname === "/login") {
     if (token) {
       const { valid } = await verifyToken(token);
@@ -110,7 +140,7 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 3. Private Routes Check (/dashboard*)
+  // ৩. Private Routes Check (/dashboard*)
   if (pathname.startsWith(PRIVATE_PATH_PREFIX)) {
     if (!token) {
       const loginUrl = new URL("/login", req.url);
@@ -129,7 +159,7 @@ export async function proxy(req: NextRequest) {
       return response;
     }
 
-    // 4. Role-Based Access Control (RBAC)
+    // ৪. Role-Based Access Control (RBAC)
     const userRole = payload.role as string;
 
     const isAdminRoute = ADMIN_ONLY_PATHS.some((path) =>

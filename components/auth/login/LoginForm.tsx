@@ -3,62 +3,92 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
-import { Eye, EyeOff  } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { loginSchema, LoginInput } from "@/lib/validationSchema";
 
 export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [userId, setUserId] = useState("");
-  const [password, setPassword] = useState("");
-
-  // First-Time Password Change States
+  // View & Security States
   const [requiresPasswordChange, setRequiresPasswordChange] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-
-  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [countdown, setCountdown] = useState<number | null>(null);
 
   const processedError = useRef<string | null>(null);
 
-  const clearError = () => {
-    if (errorMessage) setErrorMessage("");
+  // React Hook Form Setup
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      userId: "",
+      password: "",
+      newPassword: "",
+      confirmPassword: "",
+      rememberMe: false,
+    },
+    mode: "onTouched",
+  });
+
+  // Watch fields for live checklist update
+  const watchedNewPassword = watch("newPassword") || "";
+  const hasMinLength = watchedNewPassword.length >= 8;
+  const hasUpperCase = /[A-Z]/.test(watchedNewPassword);
+  const hasLowerCase = /[a-z]/.test(watchedNewPassword);
+  const hasNumber = /[0-9]/.test(watchedNewPassword);
+  const hasSpecialChar = /[^A-Za-z0-9]/.test(watchedNewPassword);
+
+  // Live Countdown Timer (1s Interval)
+  useEffect(() => {
+    if (countdown === null || countdown <= 0) return;
+
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev === null || prev <= 1) {
+          clearInterval(timer);
+          setErrorMessage("");
+          return null;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [countdown]);
+
+  const formatCountdown = (totalSeconds: number) => {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
   };
 
-  // Password Requirement Validation Helpers
-  const hasMinLength = newPassword.length >= 8;
-  const hasUpperCase = /[A-Z]/.test(newPassword);
-  const hasLowerCase = /[a-z]/.test(newPassword);
-  const hasNumber = /[0-9]/.test(newPassword);
-  const hasSpecialChar = /[^A-Za-z0-9]/.test(newPassword);
+  const isFormBlocked = countdown !== null && countdown > 0;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
+  // Form Submission Handler
+  const onSubmit = async (values: LoginInput) => {
+    if (isFormBlocked) return;
     setErrorMessage("");
 
     try {
       const payload: Record<string, any> = {
-        userId: userId.trim(),
-        password: password.trim(),
-        rememberMe,
+        userId: values.userId.trim(),
+        password: values.password.trim(),
+        rememberMe: values.rememberMe,
       };
 
       if (requiresPasswordChange) {
-        if (!hasMinLength || !hasUpperCase || !hasLowerCase || !hasNumber || !hasSpecialChar) {
-          throw new Error("Password must meet all the security requirements.");
-        }
-        if (newPassword !== confirmPassword) {
-          throw new Error("New passwords do not match.");
-        }
-
-        payload.newPassword = newPassword.trim();
-        payload.confirmPassword = confirmPassword.trim();
+        payload.newPassword = values.newPassword?.trim();
+        payload.confirmPassword = values.confirmPassword?.trim();
       }
 
       const response = await fetch("/api/auth/login", {
@@ -66,6 +96,14 @@ export default function LoginForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+
+      // 429 Too Many Requests Handling
+      if (response.status === 429) {
+        const retryAfterHeader = response.headers.get("Retry-After");
+        const retrySeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) : 300;
+        setCountdown(retrySeconds);
+        return;
+      }
 
       const data = await response.json();
 
@@ -76,7 +114,6 @@ export default function LoginForm() {
       if (data.requirePasswordChange) {
         setRequiresPasswordChange(true);
         toast.success(data.message || "Please set your new password.");
-        setIsLoading(false);
         return;
       }
 
@@ -89,11 +126,10 @@ export default function LoginForm() {
           ? err.message
           : "Something went wrong. Please try again.";
       setErrorMessage(message);
-    } finally {
-      setIsLoading(false);
     }
   };
 
+  // OAuth Error Handler
   useEffect(() => {
     const error = searchParams.get("error");
     if (!error) return;
@@ -153,14 +189,23 @@ export default function LoginForm() {
         )}
       </div>
 
-      {errorMessage && (
+      {/* Dynamic Error & Live Countdown Display */}
+      {isFormBlocked ? (
+        <div
+          className="w-full max-w-sm mb-6 p-3 rounded-sm text-sm text-center font-semibold bg-red-500/10 border border-red-500/20"
+          style={{ color: "var(--text-important)" }}
+        >
+          Too many login attempts. Please try again after{" "}
+          <span className="font-mono tracking-wider">{formatCountdown(countdown)}</span> minute(s).
+        </div>
+      ) : errorMessage ? (
         <div
           className="w-full max-w-sm mb-6 p-3 rounded-sm text-sm text-center font-semibold bg-red-500/10 border border-red-500/20"
           style={{ color: "var(--text-important)" }}
         >
           {errorMessage}
         </div>
-      )}
+      ) : null}
 
       {/* VIEW 1: Normal Login */}
       {!requiresPasswordChange ? (
@@ -170,7 +215,8 @@ export default function LoginForm() {
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="w-full max-w-[320px] flex items-center justify-center gap-2.5 py-3 px-5 rounded-sm border font-semibold text-sm cursor-pointer transition-opacity hover:opacity-90"
+              disabled={isFormBlocked}
+              className="w-full max-w-[320px] flex items-center justify-center gap-2.5 py-3 px-5 rounded-sm border font-semibold text-sm cursor-pointer transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
                 backgroundColor: "var(--badge-bg)",
                 color: "var(--badge-text)",
@@ -207,7 +253,7 @@ export default function LoginForm() {
 
           {/* Right Column: Login Form */}
           <div className="w-full flex flex-col items-center md:items-start">
-            <form onSubmit={handleSubmit} className="w-full max-w-[320px] space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-[320px] space-y-4">
               <div>
                 <label
                   htmlFor="userId"
@@ -219,20 +265,21 @@ export default function LoginForm() {
                 <input
                   id="userId"
                   type="text"
-                  required
-                  value={userId}
-                  onChange={(e) => {
-                    setUserId(e.target.value);
-                    clearError();
-                  }}
+                  disabled={isFormBlocked}
+                  {...register("userId")}
                   placeholder="Enter your user ID"
-                  className="w-full py-2.5 px-3.5 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50"
+                  className="w-full py-2.5 px-3.5 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     backgroundColor: "var(--stat-card-bg)",
                     color: "var(--text-primary)",
-                    borderColor: "var(--btn-secondary-border)",
+                    borderColor: errors.userId ? "rgb(239 68 68)" : "var(--btn-secondary-border)",
                   }}
                 />
+                {errors.userId && (
+                  <p className="text-[11px] font-medium text-red-500 mt-1">
+                    {errors.userId.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -245,8 +292,17 @@ export default function LoginForm() {
                     Password
                   </label>
                   <Link
-                    href="/forgot-password"
-                    className="text-xs font-semibold shrink-0 hover:underline"
+                    href={isFormBlocked ? "#" : "/forgot-password"}
+                    tabIndex={isFormBlocked ? -1 : 0}
+                    aria-disabled={isFormBlocked}
+                    onClick={(e) => {
+                      if (isFormBlocked) e.preventDefault();
+                    }}
+                    className={`text-xs font-semibold shrink-0 ${
+                      isFormBlocked
+                        ? "opacity-50 pointer-events-none cursor-not-allowed"
+                        : "hover:underline cursor-pointer"
+                    }`}
                     style={{ color: "var(--text-secondary)" }}
                   >
                     Forgot password?
@@ -256,37 +312,39 @@ export default function LoginForm() {
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    required
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      clearError();
-                    }}
+                    disabled={isFormBlocked}
+                    {...register("password")}
                     placeholder="Enter your password"
-                    className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50"
+                    className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
                     style={{
                       backgroundColor: "var(--stat-card-bg)",
                       color: "var(--text-primary)",
-                      borderColor: "var(--btn-secondary-border)",
+                      borderColor: errors.password ? "rgb(239 68 68)" : "var(--btn-secondary-border)",
                     }}
                   />
                   <button
                     type="button"
+                    disabled={isFormBlocked}
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer disabled:opacity-40"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {errors.password && (
+                  <p className="text-[11px] font-medium text-red-500 mt-1">
+                    {errors.password.message}
+                  </p>
+                )}
               </div>
 
               <label className="flex items-center gap-2 cursor-pointer select-none pt-0.5">
                 <input
                   type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded cursor-pointer accent-teal-600 focus:ring-2 focus:ring-teal-500/50"
+                  disabled={isFormBlocked}
+                  {...register("rememberMe")}
+                  className="w-4 h-4 rounded cursor-pointer accent-teal-600 focus:ring-2 focus:ring-teal-500/50 disabled:cursor-not-allowed"
                 />
                 <span className="text-xs sm:text-sm font-medium" style={{ color: "var(--text-primary)" }}>
                   Remember me for a month
@@ -295,32 +353,33 @@ export default function LoginForm() {
 
               <button
                 type="submit"
-                disabled={isLoading}
-                className="w-full py-3 rounded-sm font-semibold text-sm tracking-wide transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer shadow-sm"
+                disabled={isSubmitting || isFormBlocked}
+                className="w-full py-3 rounded-sm font-semibold text-sm tracking-wide transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
                 style={{
                   backgroundColor: "var(--btn-primary-bg)",
                   color: "var(--btn-primary-text)",
                 }}
               >
-                {isLoading ? "Signing in..." : "Log in"}
+                {isSubmitting ? "Signing in..." : isFormBlocked ? `Wait ${formatCountdown(countdown)}` : "Log in"}
               </button>
             </form>
           </div>
-           {/* Go to Computer Club link */}
-            <div className="w-full max-w-[320px] mt-4 text-center">
-              <a
-                href="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-semibold hover:underline"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                ← Go to Computer Club
-              </a>
-            </div>
+
+          {/* Go to Computer Club link */}
+          <div className="w-full max-w-[320px] mt-4 text-center">
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-semibold hover:underline"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              ← Go to Computer Club
+            </a>
+          </div>
         </div>
       ) : (
-        /* VIEW 2: First Time Login - Password Change (No "OR" text, just solid divider) */
+        /* VIEW 2: First Time Login - Password Change */
         <div className="w-full grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-8 md:gap-10">
           {/* Left Column: Password Checklist */}
           <div className="w-full flex justify-center md:justify-end">
@@ -346,7 +405,7 @@ export default function LoginForm() {
             </div>
           </div>
 
-          {/* Center Solid Divider Line (No OR text) */}
+          {/* Center Solid Divider Line */}
           <div className="flex md:flex-col items-center justify-center h-full">
             <span
               className="w-full h-px md:w-px md:h-32"
@@ -356,7 +415,7 @@ export default function LoginForm() {
 
           {/* Right Column: New Password Form */}
           <div className="w-full flex justify-center md:justify-start">
-            <form onSubmit={handleSubmit} className="w-full max-w-[320px] space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="w-full max-w-[320px] space-y-4">
               <div>
                 <label
                   htmlFor="newPassword"
@@ -369,29 +428,31 @@ export default function LoginForm() {
                   <input
                     id="newPassword"
                     type={showPassword ? "text" : "password"}
-                    required
-                    value={newPassword}
-                    onChange={(e) => {
-                      setNewPassword(e.target.value);
-                      clearError();
-                    }}
+                    disabled={isFormBlocked}
+                    {...register("newPassword")}
                     placeholder="Enter strong new password"
-                    className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50"
+                    className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
                     style={{
                       backgroundColor: "var(--stat-card-bg)",
                       color: "var(--text-primary)",
-                      borderColor: "var(--btn-secondary-border)",
+                      borderColor: errors.newPassword ? "rgb(239 68 68)" : "var(--btn-secondary-border)",
                     }}
                   />
                   <button
                     type="button"
+                    disabled={isFormBlocked}
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer disabled:opacity-40"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {errors.newPassword && (
+                  <p className="text-[11px] font-medium text-red-500 mt-1">
+                    {errors.newPassword.message}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -406,41 +467,43 @@ export default function LoginForm() {
                   <input
                     id="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
-                    required
-                    value={confirmPassword}
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      clearError();
-                    }}
+                    disabled={isFormBlocked}
+                    {...register("confirmPassword")}
                     placeholder="Re-enter new password"
-                    className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50"
+                    className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
                     style={{
                       backgroundColor: "var(--stat-card-bg)",
                       color: "var(--text-primary)",
-                      borderColor: "var(--btn-secondary-border)",
+                      borderColor: errors.confirmPassword ? "rgb(239 68 68)" : "var(--btn-secondary-border)",
                     }}
                   />
                   <button
                     type="button"
+                    disabled={isFormBlocked}
                     onClick={() => setShowConfirmPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold opacity-70 hover:opacity-100 transition-opacity cursor-pointer disabled:opacity-40"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {errors.confirmPassword && (
+                  <p className="text-[11px] font-medium text-red-500 mt-1">
+                    {errors.confirmPassword.message}
+                  </p>
+                )}
               </div>
 
               <button
                 type="submit"
-                disabled={isLoading}
-                className="w-full py-3 rounded-sm font-semibold text-sm tracking-wide transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer shadow-sm"
+                disabled={isSubmitting || isFormBlocked}
+                className="w-full py-3 rounded-sm font-semibold text-sm tracking-wide transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
                 style={{
                   backgroundColor: "var(--btn-primary-bg)",
                   color: "var(--btn-primary-text)",
                 }}
               >
-                {isLoading ? "Updating Password..." : "Reset Password"}
+                {isSubmitting ? "Updating Password..." : isFormBlocked ? `Wait ${formatCountdown(countdown)}` : "Reset Password"}
               </button>
             </form>
           </div>
