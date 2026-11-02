@@ -1,31 +1,12 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
-import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
-
-
-// শক্তিশালী পাসওয়ার্ড রুল সহ Zod Schema
-const loginSchema = z.object({
-  userId: z.string().min(1, "User ID is required").transform((val) => val.trim()),
-  password: z.string().min(1, "Password is required"),
-  newPassword: z
-    .string()
-    .min(8, "New password must be at least 8 digits long.")
-    .regex(/[A-Z]/, "New password must contain at least one capital letter.")
-    .regex(/[a-z]/, "New password must contain at least one small letter.")
-    .regex(/[0-9]/, "New password must contain at least one number.")
-    .regex(/[^A-Za-z0-9]/, "New password must contain at least one extra character.")
-    .optional(),
-  confirmPassword: z.string().optional(),
-  rememberMe: z.boolean().optional(),
-});
+import { loginSchema } from "@/lib/validationSchema";
 
 export async function POST(req: Request) {
   try {
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "127.0.0.1";
-
     const body = await req.json();
     const validation = loginSchema.safeParse(body);
 
@@ -90,7 +71,6 @@ export async function POST(req: Request) {
         data: {
           password: hashedNewPassword,
           isPasswordChanged: true,
-          status: "ACTIVE",
         },
       });
     }

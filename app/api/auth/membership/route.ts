@@ -2,22 +2,12 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { z } from "zod";
 import { jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { getSystemSettings } from "@/lib/services/system-settings";
 import { env } from "@/lib/env";
-import { sendMembershipPendingEmail } from "@/lib/mailer"; // <-- মেইল ফাংশনটি এখানে ইম্পোর্ট করুন
-
-const membershipSchema = z.object({
-  userId: z.string().trim().min(1, "User ID is required"),
-  name: z.string().trim().min(2, "Name must be at least 2 characters long"),
-  email: z.string().trim().email("Invalid email format"),
-  session: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}$/, "Invalid session format. Example: 2022-23"),
-});
+import { sendMembershipPendingEmail } from "@/lib/mailer";
+import { membershipSchema } from "@/lib/validationSchema";
 
 export async function POST(req: Request) {
   try {

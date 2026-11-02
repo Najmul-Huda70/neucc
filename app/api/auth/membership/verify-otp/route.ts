@@ -2,13 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { SignJWT } from "jose";
 import { env } from "@/lib/env";
-import { z } from "zod";
-
-// Zod Schema for Verification
-const verifyOtpSchema = z.object({
-  email: z.string().trim().email("Invalid email format"),
-  otp: z.string().trim().length(6, "OTP must be exactly 6 digits").regex(/^\d+$/, "OTP must contain only numbers"),
-});
+import { verifyOtpSchema } from "@/lib/validationSchema";
 
 export async function POST(req: Request) {
   try {

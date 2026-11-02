@@ -1,23 +1,24 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { forgotPasswordVerifyOtpSchema } from "@/lib/validationSchema";
 
 export async function POST(req: Request) {
   try {
     // Parse request body safely
     const body = await req.json().catch(() => null);
-    const userId = body?.userId;
-    const otp = body?.otp;
 
     // TODO: Add rate-limiting check here if required
 
-    // Validate presence and types of required fields
-    if (!userId || !otp || typeof userId !== "string" || typeof otp !== "string") {
+    // 1. Validate request body using Zod schema
+    const validation = forgotPasswordVerifyOtpSchema.safeParse(body);
+    if (!validation.success) {
       return NextResponse.json(
-        { message: "User ID and OTP are required" },
+        { message: validation.error.issues[0].message },
         { status: 400 }
       );
     }
 
+    const { userId, otp } = validation.data;
     const cleanUserId = userId.trim().toUpperCase();
     const cleanOtp = otp.trim();
 

@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { validatePasswordRequirements } from "./PasswordRequirements";
 import {
   StepSendOtp,
   StepVerifyOtp,
   StepResetPassword,
 } from ".";
+import { useAuthRateLimit } from "@/lib/hooks/useAuthRateLimit";
+import AuthRateLimitBanner from "@/components/auth/AuthRateLimitBanner";
 
 export default function ForgotPasswordForm() {
   const router = useRouter();
@@ -16,13 +17,19 @@ export default function ForgotPasswordForm() {
   // Multi-step State: 1 = Send OTP, 2 = Verify OTP, 3 = New Password
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
+  // Single Source of Truth Rate Limiter Hook
+  const {
+    isBlocked,
+    countdown,
+    formatCountdown,
+    handleRateLimitError,
+  } = useAuthRateLimit();
+
   // Form States
   const [identifier, setIdentifier] = useState("");
   const [userId, setUserId] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
   const [otp, setOtp] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [resetOtpExpiresAt, setResetOtpExpiresAt] = useState<string | Date | null>(null);
@@ -186,6 +193,7 @@ export default function ForgotPasswordForm() {
   };
 
   const handleResendOtp = async () => {
+    if (isBlocked) return;
     setIsLoading(true);
     clearError();
     try {
@@ -195,8 +203,14 @@ export default function ForgotPasswordForm() {
         body: JSON.stringify({ identifier }),
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to resend OTP");
+      const data = await res.json().catch(() => null);
+
+      if (res.status === 429) {
+        handleRateLimitError(res, data);
+        return;
+      }
+
+      if (!res.ok) throw new Error(data?.message || "Failed to resend OTP");
 
       toast.success("A new OTP has been sent to your email!");
       if (data.resetOtpExpiresAt) {
@@ -222,8 +236,11 @@ export default function ForgotPasswordForm() {
     }
   };
 
-  const handleSendOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendOtp = async (e?: React.FormEvent) => {
+    if (e && typeof e.preventDefault === "function") {
+      e.preventDefault();
+    }
+    if (isBlocked) return;
     setIsLoading(true);
     clearError();
 
@@ -234,8 +251,14 @@ export default function ForgotPasswordForm() {
         body: JSON.stringify({ identifier: identifier.trim() }),
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to send OTP");
+      const data = await res.json().catch(() => null);
+
+      if (res.status === 429) {
+        handleRateLimitError(res, data);
+        return;
+      }
+
+      if (!res.ok) throw new Error(data?.message || "Failed to send OTP");
 
       const expiry = data.resetOtpExpiresAt || data.expiresAt || null;
 
@@ -272,8 +295,11 @@ export default function ForgotPasswordForm() {
     }
   };
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleVerifyOtp = async (e?: React.FormEvent) => {
+    if (e && typeof e.preventDefault === "function") {
+      e.preventDefault();
+    }
+    if (isBlocked) return;
     setIsLoading(true);
     clearError();
 
@@ -284,8 +310,14 @@ export default function ForgotPasswordForm() {
         body: JSON.stringify({ userId, otp: otp.trim() }),
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Invalid OTP");
+      const data = await res.json().catch(() => null);
+
+      if (res.status === 429) {
+        handleRateLimitError(res, data);
+        return;
+      }
+
+      if (!res.ok) throw new Error(data?.message || "Invalid OTP");
 
       const updatedExpiry = data.expiresAt || resetOtpExpiresAt;
 
@@ -322,55 +354,6 @@ export default function ForgotPasswordForm() {
     }
   };
 
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    clearError();
-
-    const { isValid } = validatePasswordRequirements(newPassword);
-    if (!isValid) {
-      const msg = "Password must meet all security requirements.";
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      const msg = "Passwords do not match.";
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const res = await fetch("/api/auth/forgot-password/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId,
-          otp: otp.trim(),
-          newPassword: newPassword.trim(),
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to reset password");
-
-      sessionStorage.removeItem("forgot_pwd_step2");
-      toast.success("Password reset successfully! Redirecting to login...");
-      setTimeout(() => {
-        router.push("/login");
-      }, 1500);
-    } catch (err: any) {
-      const msg = err.message || "Failed to reset password";
-      setErrorMessage(msg);
-      toast.error(msg);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   return (
     <div className="w-full max-w-3xl mx-auto px-4 py-8 flex flex-col items-center">
       {/* Top Heading */}
@@ -392,8 +375,15 @@ export default function ForgotPasswordForm() {
         )}
       </div>
 
-      {/* Simple Text Error (No Card, No Background) */}
-      {errorMessage && (
+      {/* Dynamic Rate Limit Block Banner */}
+      <AuthRateLimitBanner
+        isBlocked={isBlocked}
+        countdown={countdown}
+        formatCountdown={formatCountdown}
+      />
+
+      {/* Simple Text Error (No Card, No Background for form validation / wrong input) */}
+      {!isBlocked && errorMessage && (
         <p className="w-full max-w-sm mb-3 text-xs text-center font-semibold text-red-500">
           {errorMessage}
         </p>
@@ -409,6 +399,9 @@ export default function ForgotPasswordForm() {
           clearError={clearError}
           onBackToLogin={handleBackToLogin}
           onGoToClub={handleGoToClub}
+          isBlocked={isBlocked}
+          countdown={countdown}
+          formatCountdown={formatCountdown}
         />
       )}
 
@@ -424,6 +417,9 @@ export default function ForgotPasswordForm() {
           onResendOtp={handleResendOtp}
           onBackToStep1={handleBackToStep1}
           clearError={clearError}
+          isBlocked={isBlocked}
+          countdown={countdown}
+          formatCountdown={formatCountdown}
         />
       )}
 
@@ -434,6 +430,10 @@ export default function ForgotPasswordForm() {
           expiresAt={resetOtpExpiresAt}
           userId={userId}
           otp={otp}
+          isBlocked={isBlocked}
+          countdown={countdown}
+          formatCountdown={formatCountdown}
+          handleRateLimitError={handleRateLimitError}
           onSuccess={() => {
             sessionStorage.removeItem("forgot_pwd_state");
             sessionStorage.removeItem("forgot_pwd_step2");
