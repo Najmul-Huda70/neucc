@@ -44,15 +44,15 @@ export async function POST(req: Request) {
 
     if (!user) {
       return NextResponse.json(
-        { message: "No account found with this User ID or Email" },
-        { status: 404 }
+        { message: "If this account exists, an OTP has been sent to the registered email." },
+        { status: 200 }
       );
     }
 
     if (user.status !== "ACTIVE") {
       return NextResponse.json(
-        { message: "Your account is currently inactive or DEACTIVATED" },
-        { status: 403 }
+        { message: "If this account exists, an OTP has been sent to the registered email." },
+        { status: 200 }
       );
     }
 
@@ -66,6 +66,7 @@ export async function POST(req: Request) {
       data: {
         resetOtp: otp,
         resetOtpExpiresAt: otpExpiresAt,
+        resetOtpAttempts: 0,
       },
     });
 

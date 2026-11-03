@@ -45,8 +45,33 @@ export async function POST(req: Request) {
 
     // Verify if OTP matches
     if (user.resetOtp !== cleanOtp) {
+      const currentAttempts = (user.resetOtpAttempts ?? 0) + 1;
+      const MAX_ATTEMPTS = 5;
+
+      if (currentAttempts >= MAX_ATTEMPTS) {
+        // Expire the OTP immediately to prevent further brute-force
+        await prisma.user.update({
+          where: { userId: cleanUserId },
+          data: {
+            resetOtp: null,
+            resetOtpExpiresAt: null,
+            resetOtpAttempts: 0,
+          },
+        });
+
+        return NextResponse.json(
+          { message: "Too many incorrect attempts. This OTP has been invalidated. Please request a new one." },
+          { status: 400 }
+        );
+      }
+
+      await prisma.user.update({
+        where: { userId: cleanUserId },
+        data: { resetOtpAttempts: currentAttempts },
+      });
+
       return NextResponse.json(
-        { message: "Invalid OTP code" },
+        { message: `Invalid OTP code. You have ${MAX_ATTEMPTS - currentAttempts} attempt(s) remaining.` },
         { status: 400 }
       );
     }
@@ -54,11 +79,12 @@ export async function POST(req: Request) {
     // Extend validity by 5 minutes from the current time
     const extendedExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
-    // Update resetOtpExpiresAt in the database
+    // Update resetOtpExpiresAt and reset attempts in the database
     await prisma.user.update({
       where: { userId: cleanUserId },
       data: {
         resetOtpExpiresAt: extendedExpiresAt,
+        resetOtpAttempts: 0,
       },
     });
 

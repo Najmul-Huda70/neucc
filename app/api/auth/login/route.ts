@@ -4,6 +4,8 @@ import { SignJWT } from "jose";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
 import { loginSchema } from "@/lib/validationSchema";
+import { logAuthEvent } from "@/lib/auth";
+import { createRefreshToken, REFRESH_TOKEN_COOKIE } from "@/lib/auth/refresh-token";
 
 export async function POST(req: Request) {
   try {
@@ -37,12 +39,59 @@ export async function POST(req: Request) {
       );
     }
 
+    // Account Lockout check (10 consecutive failed attempts => 15 mins lock)
+    if (user.lockedUntil && new Date() < new Date(user.lockedUntil)) {
+      const remainingMinutes = Math.ceil(
+        (new Date(user.lockedUntil).getTime() - Date.now()) / (60 * 1000)
+      );
+      return NextResponse.json(
+        { message: `Account is temporarily locked due to too many failed login attempts. Please try again after ${remainingMinutes} minute(s).` },
+        { status: 423 }
+      );
+    }
+
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
+      const currentAttempts = (user.failedLoginAttempts ?? 0) + 1;
+      const MAX_FAILED_ATTEMPTS = 10;
+      const LOCKOUT_MINUTES = 15;
+
+      if (currentAttempts >= MAX_FAILED_ATTEMPTS) {
+        const lockoutUntil = new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000);
+        await prisma.user.update({
+          where: { userId: user.userId },
+          data: {
+            failedLoginAttempts: 0,
+            lockedUntil: lockoutUntil,
+          },
+        });
+
+        return NextResponse.json(
+          { message: `Account locked for ${LOCKOUT_MINUTES} minutes due to ${MAX_FAILED_ATTEMPTS} consecutive failed login attempts.` },
+          { status: 423 }
+        );
+      }
+
+      await prisma.user.update({
+        where: { userId: user.userId },
+        data: { failedLoginAttempts: currentAttempts },
+      });
+
       return NextResponse.json(
-        { message: "Invalid User ID or Password" },
+        { message: `Invalid User ID or Password. (${MAX_FAILED_ATTEMPTS - currentAttempts} attempt(s) remaining before account lockout)` },
         { status: 401 }
       );
+    }
+
+    // Reset failed login attempts and clear lockout on successful login
+    if ((user.failedLoginAttempts ?? 0) > 0 || user.lockedUntil) {
+      await prisma.user.update({
+        where: { userId: user.userId },
+        data: {
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        },
+      });
     }
 
     // Check if first-time password change is required
@@ -73,6 +122,9 @@ export async function POST(req: Request) {
           isPasswordChanged: true,
         },
       });
+
+      // Audit log: Password changed on first login
+      await logAuthEvent({ userId: user.userId, action: "PASSWORD_RESET", req });
     }
 
     const secretKey = env.JWT_SECRET;
@@ -117,6 +169,13 @@ export async function POST(req: Request) {
       maxAge: maxAgeSeconds,
       path: "/",
     });
+
+    // Generate & set long-lived 30-day Refresh Token in DB & HttpOnly cookie
+    const refreshTokenData = await createRefreshToken(user.userId, req);
+    response.cookies.set(REFRESH_TOKEN_COOKIE, refreshTokenData.rawToken, refreshTokenData.cookieOptions);
+
+    // Audit log: Successful user login
+    await logAuthEvent({ userId: user.userId, action: "LOGIN", req });
 
     return response;
 

@@ -1,18 +1,30 @@
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
+import { cookies } from "next/headers";
+import { SignJWT } from "jose";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
+import { logAuthEvent } from "@/lib/auth";
+import { createRefreshToken, REFRESH_TOKEN_COOKIE } from "@/lib/auth/refresh-token";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const code = searchParams.get("code");
+  const state = searchParams.get("state");
+
+  // 1. Anti-CSRF OAuth State verification
+  const cookieStore = await cookies();
+  const storedState = cookieStore.get("oauth_state")?.value;
+
+  if (!state || !storedState || state !== storedState) {
+    return NextResponse.redirect(new URL("/login?error=invalid_state", req.url));
+  }
 
   if (!code) {
     return NextResponse.redirect(new URL("/login?error=no_code", req.url));
   }
 
   try {
-    // ১. Google-এর সাথে Code এক্সচেঞ্জ করে Access Token আনা
+    // 2. Google-এর সাথে Code এক্সচেঞ্জ করে Access Token আনা
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -31,15 +43,15 @@ export async function GET(req: Request) {
       throw new Error(tokens.error_description || "Failed to fetch Google tokens");
     }
 
-    // ২. Access Token দিয়ে ইউজারের Google Profile Information নেওয়া
+    // 3. Access Token দিয়ে ইউজারের Google Profile Information নেওয়া
     const userProfileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
 
     const googleUser = await userProfileResponse.json();
-    const userEmail = googleUser.email;
+    const userEmail = googleUser.email?.toLowerCase();
 
-    // ৩. ডাটাবেজে ইমেইল দিয়ে ইউজার চেক করা
+    // 4. ডাটাবেজে ইমেইল দিয়ে ইউজার চেক করা
     const existingUser = await prisma.user.findUnique({
       where: { email: userEmail },
     });
@@ -51,34 +63,51 @@ export async function GET(req: Request) {
       );
     }
 
-    // একাউন্ট যদি DEACTIVATED বা DEACTIVATED থাকে
+    // একাউন্ট যদি ACTIVE না থাকে
     if (existingUser.status !== "ACTIVE") {
       return NextResponse.redirect(
         new URL("/login?error=account_deactivated", req.url)
       );
     }
 
-    // ৪. আপনার বিদ্যমান সিস্টেমে ব্যবহৃত JWT টোকেন জেনারেট করা
-    const secret = env.JWT_SECRET || "fallback_super_secret_key";
-    const token = jwt.sign(
-      {
-        userId: existingUser.userId,
-        role: existingUser.role,
-      },
-      secret,
-      { expiresIn: "1d" } // বা পছন্দমতো এক্সপাইরি
-    );
+    // 5. JWT Access Token জেনারেট করা (jose দিয়ে standard format)
+    const secret = new TextEncoder().encode(env.JWT_SECRET || "fallback_super_secret_key");
+    const token = await new SignJWT({
+      userId: existingUser.userId,
+      name: existingUser.name,
+      role: existingUser.role,
+      status: existingUser.status,
+    })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt()
+      .setExpirationTime("1d")
+      .sign(secret);
 
-    // ৫. কুকিতে টোকেন সেট করে Dashboard-এ রিডাইরেক্ট
+    // 6. ড্যাশবোর্ডে রিডাইরেক্ট রেসপন্স
     const response = NextResponse.redirect(new URL("/dashboard", req.url));
 
+    // কুকিতে Access Token সেট করা
     response.cookies.set("token", token, {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
-      sameSite: env.NODE_ENV === "production" ? "none":"strict",
+      sameSite: "strict",
       maxAge: 60 * 60 * 24, // 1 day
       path: "/",
     });
+
+    // 7. 30-day Refresh Token জেনারেট ও কুকিতে সেট করা
+    const refreshTokenData = await createRefreshToken(existingUser.userId, req);
+    response.cookies.set(
+      REFRESH_TOKEN_COOKIE,
+      refreshTokenData.rawToken,
+      refreshTokenData.cookieOptions
+    );
+
+    // 8. ব্যবহৃত oauth_state কুকি ডিলিট করা
+    response.cookies.delete("oauth_state");
+
+    // 9. Audit log: Google OAuth login
+    await logAuthEvent({ userId: existingUser.userId, action: "LOGIN", req });
 
     return response;
   } catch (error) {

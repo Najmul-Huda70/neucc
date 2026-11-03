@@ -42,8 +42,28 @@ export async function POST(req: Request) {
 
     // Check OTP Match
     if (record.otp !== cleanOtp) {
+      const currentAttempts = (record.attempts ?? 0) + 1;
+      const MAX_ATTEMPTS = 5;
+
+      if (currentAttempts >= MAX_ATTEMPTS) {
+        // Invalidate OTP immediately
+        await prisma.otpVerification.delete({
+          where: { email: cleanEmail },
+        }).catch(() => {});
+
+        return NextResponse.json(
+          { error: "Too many incorrect attempts. This OTP has been invalidated. Please request a new one." },
+          { status: 400 }
+        );
+      }
+
+      await prisma.otpVerification.update({
+        where: { email: cleanEmail },
+        data: { attempts: currentAttempts },
+      });
+
       return NextResponse.json(
-        { error: "Invalid OTP code" },
+        { error: `Invalid OTP code. You have ${MAX_ATTEMPTS - currentAttempts} attempt(s) remaining.` },
         { status: 400 }
       );
     }

@@ -23,6 +23,10 @@ const AUTH_PAGES = ["/login", "/forgot-password", "/membership"];
 
 async function verifyToken(token: string) {
   try {
+    const isBlacklisted = await redis.get(`blacklist:${token}`);
+    if (isBlacklisted) {
+      return { valid: false, payload: null };
+    }
     const secret = new TextEncoder().encode(process.env.JWT_SECRET);
     const { payload } = await jwtVerify(token, secret);
     return { valid: true, payload };
@@ -191,6 +195,7 @@ export async function proxy(req: NextRequest) {
 
       const response = NextResponse.redirect(loginUrl);
       response.cookies.delete("token");
+      response.cookies.delete("refreshToken");
       return response;
     }
 

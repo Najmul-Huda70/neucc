@@ -121,6 +121,9 @@ export default function LoginForm() {
       case "account_deactivated":
         toast.error("Your account is currently inactive or DEACTIVATED.", { id: "google-account-deactivated" });
         break;
+      case "invalid_state":
+        toast.error("Security verification failed. Please try again.", { id: "google-state-invalid" });
+        break;
       case "google_auth_failed":
         toast.error("Google authentication failed. Please try again.", { id: "google-auth-failed" });
         break;
@@ -131,20 +134,7 @@ export default function LoginForm() {
   }, [searchParams, router]);
 
   const handleGoogleLogin = () => {
-    const rootUrl = "https://accounts.google.com/o/oauth2/v2/auth";
-    const options = {
-      redirect_uri: `${window.location.origin}/api/auth/callback/google`,
-      client_id: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
-      access_type: "offline",
-      response_type: "code",
-      prompt: "consent",
-      scope: [
-        "https://www.googleapis.com/auth/userinfo.profile",
-        "https://www.googleapis.com/auth/userinfo.email",
-      ].join(" "),
-    };
-    const qs = new URLSearchParams(options).toString();
-    window.location.href = `${rootUrl}?${qs}`;
+    window.location.href = "/api/auth/google";
   };
 
   return (

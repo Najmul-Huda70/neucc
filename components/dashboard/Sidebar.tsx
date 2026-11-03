@@ -16,6 +16,7 @@ import {
   Mail,
   Settings,
   UserRound,
+  History,
   LogOut,
   ChevronsUpDown,
   Menu,
@@ -71,6 +72,7 @@ const NAV_GROUPS: Group[] = [
     title: "Account",
     items: [
       { label: "Profile", href: "/dashboard/profile", icon: UserRound, roles: ALL },
+      { label: "Logs", href: "/dashboard/logs", icon: History, roles: ALL },
       { label: "Settings", href: "/dashboard/system-settings", icon: Settings, roles: ["ADMIN"] },
     ],
   },
