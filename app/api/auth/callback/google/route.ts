@@ -75,7 +75,7 @@ export async function GET(req: Request) {
     response.cookies.set("token", token, {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
-      sameSite: "strict",
+      sameSite: env.NODE_ENV === "production" ? "none":"strict",
       maxAge: 60 * 60 * 24, // 1 day
       path: "/",
     });
