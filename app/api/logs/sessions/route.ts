@@ -6,6 +6,7 @@ import {
   REFRESH_TOKEN_COOKIE,
   hashToken,
 } from "@/lib/auth/refresh-token";
+import { redis } from "@/lib/ratelimit";
 
 export async function GET() {
   try {
@@ -56,6 +57,7 @@ export async function DELETE(req: Request) {
     const currentRawToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
     const currentHash = currentRawToken ? hashToken(currentRawToken) : null;
 
+    // ──────────────── 1. Sign Out Other Devices ────────────────
     if (revokeAllOthers) {
       if (!currentHash) {
         return NextResponse.json(
@@ -64,6 +66,16 @@ export async function DELETE(req: Request) {
         );
       }
 
+      // Fetch other sessions' IDs before deleting them
+      const otherSessions = await prisma.refreshToken.findMany({
+        where: {
+          userId: user.userId,
+          tokenHash: { not: currentHash },
+        },
+        select: { id: true },
+      });
+
+      // Delete other sessions from PostgreSQL
       await prisma.refreshToken.deleteMany({
         where: {
           userId: user.userId,
@@ -71,12 +83,22 @@ export async function DELETE(req: Request) {
         },
       });
 
+      // Immediately blacklist all other session IDs in Redis for 15 minutes
+      if (otherSessions.length > 0) {
+        await Promise.all(
+          otherSessions.map((s) =>
+            redis.set(`blacklist:sid:${s.id}`, "1", { ex: 15 * 60 })
+          )
+        );
+      }
+
       return NextResponse.json({
         success: true,
-        message: "All other sessions have been successfully revoked",
+        message: "All other sessions have been instantly revoked",
       });
     }
 
+    // ──────────────── 2. Revoke Specific Session ID ────────────────
     if (!sessionId) {
       return NextResponse.json(
         { success: false, message: "Session ID is required" },
@@ -84,7 +106,7 @@ export async function DELETE(req: Request) {
       );
     }
 
-    // Revoke the specified session
+    // Delete the specified session from PostgreSQL
     const deleted = await prisma.refreshToken.deleteMany({
       where: {
         id: sessionId,
@@ -99,13 +121,15 @@ export async function DELETE(req: Request) {
       );
     }
 
+    // Immediately blacklist this specific session ID in Redis for 15 minutes
+    await redis.set(`blacklist:sid:${sessionId}`, "1", { ex: 15 * 60 });
+
     return NextResponse.json({
       success: true,
-      message: "Session revoked successfully",
+      message: "Session revoked instantly",
     });
   } catch (error) {
     console.error("Revoke session error:", error);
     return NextResponse.json({ success: false, message: "Internal server error" }, { status: 500 });
   }
 }
-
