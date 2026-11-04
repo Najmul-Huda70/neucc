@@ -5,8 +5,15 @@ import { SignJWT } from "jose";
 import { getClientIp, getUserAgent } from "./audit";
 
 export const REFRESH_TOKEN_COOKIE = "refreshToken";
-export const REFRESH_TOKEN_EXPIRY_DAYS = 30;
+export const REFRESH_TOKEN_REMEMBER_ME_DAYS = 30; // 30 days when "Remember me for a month" is selected
+export const REFRESH_TOKEN_DEFAULT_DAYS = 7;       // 7 day when not selected
+export const REFRESH_TOKEN_EXPIRY_DAYS = REFRESH_TOKEN_REMEMBER_ME_DAYS; // backwards compatibility
 export const REFRESH_TOKEN_MAX_AGE_SECONDS = REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60;
+
+export interface RefreshTokenOptions {
+  rememberMe?: boolean;
+  expiryDays?: number;
+}
 
 /**
  * Hash a raw refresh token using SHA-256 for secure storage in the database.
@@ -17,11 +24,26 @@ export function hashToken(token: string): string {
 
 /**
  * Generate a new random refresh token, hash it, store it in DB with device/IP metadata, and return raw token & cookie options.
+ * Expiry is dynamic based on `rememberMe` (30 days vs 1 day) or custom `expiryDays`.
  */
-export async function createRefreshToken(userId: string, req?: Request) {
+export async function createRefreshToken(
+  userId: string,
+  req?: Request,
+  options?: RefreshTokenOptions | boolean
+) {
+  let days = REFRESH_TOKEN_DEFAULT_DAYS;
+  if (typeof options === "boolean") {
+    days = options ? REFRESH_TOKEN_REMEMBER_ME_DAYS : REFRESH_TOKEN_DEFAULT_DAYS;
+  } else if (options?.expiryDays) {
+    days = options.expiryDays;
+  } else if (options?.rememberMe !== undefined) {
+    days = options.rememberMe ? REFRESH_TOKEN_REMEMBER_ME_DAYS : REFRESH_TOKEN_DEFAULT_DAYS;
+  }
+
+  const maxAgeSeconds = days * 24 * 60 * 60;
   const rawToken = crypto.randomBytes(40).toString("hex");
   const tokenHash = hashToken(rawToken);
-  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_MAX_AGE_SECONDS * 1000);
+  const expiresAt = new Date(Date.now() + maxAgeSeconds * 1000);
 
   const ip = req ? getClientIp(req) : undefined;
   const userAgent = req ? getUserAgent(req) : undefined;
@@ -40,7 +62,7 @@ export async function createRefreshToken(userId: string, req?: Request) {
     httpOnly: true,
     secure: env.NODE_ENV === "production",
     sameSite: "strict" as const,
-    maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
+    maxAge: maxAgeSeconds,
     path: "/",
   };
 
@@ -49,6 +71,7 @@ export async function createRefreshToken(userId: string, req?: Request) {
 
 /**
  * Rotate refresh token: verify existing token from DB, invalidate it, and issue a new pair of access & refresh tokens.
+ * Inherits the original lifespan of the token (e.g., 30 days if rememberMe was true, 1 day otherwise).
  */
 export async function rotateRefreshToken(rawToken: string, req?: Request) {
   const tokenHash = hashToken(rawToken);
@@ -75,15 +98,23 @@ export async function rotateRefreshToken(rawToken: string, req?: Request) {
     return null;
   }
 
+  // Calculate original lifespan to preserve rememberMe setting across rotations
+  const originalLifespanMs =
+    existingRecord.expiresAt.getTime() - existingRecord.createdAt.getTime();
+  const expiryDays = Math.max(
+    1,
+    Math.round(originalLifespanMs / (1000 * 60 * 60 * 24))
+  );
+
   // Delete used token to prevent replay / reuse
   await prisma.refreshToken.delete({
     where: { id: existingRecord.id },
   }).catch(() => {});
 
-  // Create new refresh token (30 days) with current request metadata
-  const newRefreshToken = await createRefreshToken(user.userId, req);
+  // Create new refresh token preserving the original duration (e.g. 30 days or 1 day)
+  const newRefreshToken = await createRefreshToken(user.userId, req, { expiryDays });
 
-  // Create new access token (1 day)
+  // Create new access token (15 minutes)
   const secretKey = env.JWT_SECRET;
   if (!secretKey) throw new Error("JWT_SECRET is missing");
   const secret = new TextEncoder().encode(secretKey);
@@ -96,14 +127,14 @@ export async function rotateRefreshToken(rawToken: string, req?: Request) {
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("1d")
+    .setExpirationTime("15m")
     .sign(secret);
 
   const accessTokenCookieOptions = {
     httpOnly: true,
     secure: env.NODE_ENV === "production",
     sameSite: "strict" as const,
-    maxAge: 24 * 60 * 60,
+    maxAge: 15 * 60, // 15 minutes
     path: "/",
   };
 

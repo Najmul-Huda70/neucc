@@ -80,7 +80,7 @@ export async function GET(req: Request) {
     })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
-      .setExpirationTime("1d")
+      .setExpirationTime("15m")
       .sign(secret);
 
     // 6. ড্যাশবোর্ডে রিডাইরেক্ট রেসপন্স
@@ -91,12 +91,12 @@ export async function GET(req: Request) {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
       sameSite: "strict",
-      maxAge: 60 * 60 * 24, // 1 day
+      maxAge: 15 * 60, // 15 minutes (refresh token handles long-lived sessions)
       path: "/",
     });
 
     // 7. 30-day Refresh Token জেনারেট ও কুকিতে সেট করা
-    const refreshTokenData = await createRefreshToken(existingUser.userId, req);
+    const refreshTokenData = await createRefreshToken(existingUser.userId, req, { rememberMe: true });
     response.cookies.set(
       REFRESH_TOKEN_COOKIE,
       refreshTokenData.rawToken,
@@ -111,7 +111,21 @@ export async function GET(req: Request) {
 
     return response;
   } catch (error) {
-    console.error("Google Auth Error:", error);
+    // Log specific error code for debugging
+    const errMsg = error instanceof Error ? error.message : String(error);
+    const errCode = (error as { code?: string })?.code ?? "";
+    console.error("Google Auth Error:", errCode, errMsg, error);
+
+    // Surface specific DB column error separately
+    if (errCode === "P2022") {
+      console.error(
+        "[Google Auth] DB schema mismatch — run `npx prisma db push` to sync the schema."
+      );
+      return NextResponse.redirect(
+        new URL("/login?error=google_auth_failed&reason=db_schema", req.url)
+      );
+    }
+
     return NextResponse.redirect(new URL("/login?error=google_auth_failed", req.url));
   }
 }

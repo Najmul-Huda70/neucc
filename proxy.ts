@@ -46,6 +46,11 @@ export async function proxy(req: NextRequest) {
 
   // 1. API Route Rate Limiting
   if (pathname.startsWith("/api")) {
+    // Google OAuth callback is a Google-initiated redirect — exempt from rate limiting
+    if (pathname === "/api/auth/callback/google") {
+      return NextResponse.next();
+    }
+
     if (pathname.startsWith("/api/auth")) {
       const penaltyKey = `penalty:auth:${ip}`;
       const ttlRemaining = await redis.ttl(penaltyKey);
