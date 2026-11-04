@@ -23,12 +23,23 @@ const AUTH_PAGES = ["/login", "/forgot-password", "/membership"];
 
 async function verifyToken(token: string) {
   try {
-    const isBlacklisted = await redis.get(`blacklist:${token}`);
-    if (isBlacklisted) {
-      return { valid: false, payload: null };
-    }
     const secret = new TextEncoder().encode(process.env.JWT_SECRET);
     const { payload } = await jwtVerify(token, secret);
+
+    // ১. টোকেনের ভেতরে sid থাকলে সরাসরি Redis-এর `blacklist:sid:${sid}` চেক করা
+    if (payload && typeof payload.sid === "string") {
+      const isSidBlacklisted = await redis.get(`blacklist:sid:${payload.sid}`);
+      if (isSidBlacklisted) {
+        return { valid: false, payload: null }; // সেশন রিভোক বা ব্ল্যাকলিস্ট করা হলে সাথে সাথে ফেল করবে!
+      }
+    }
+
+    // ২. পুরানো টোকেন ব্ল্যাকলিস্ট (যদি পুরো টোকেন কখনো ব্ল্যাকলিস্ট হয়ে থাকে)
+    const isTokenBlacklisted = await redis.get(`blacklist:${token}`);
+    if (isTokenBlacklisted) {
+      return { valid: false, payload: null };
+    }
+
     return { valid: true, payload };
   } catch {
     return { valid: false, payload: null };
