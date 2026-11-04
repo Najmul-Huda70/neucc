@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { redis } from "@/lib/ratelimit";
 import {
   REFRESH_TOKEN_COOKIE,
   hashToken,
 } from "@/lib/auth/refresh-token";
-import { redis } from "@/lib/ratelimit";
 
 export async function GET() {
   try {
@@ -66,7 +66,7 @@ export async function DELETE(req: Request) {
         );
       }
 
-      // Fetch other sessions' IDs before deleting them
+      // অন্য সেশনগুলোর আইডি বের করা
       const otherSessions = await prisma.refreshToken.findMany({
         where: {
           userId: user.userId,
@@ -75,7 +75,7 @@ export async function DELETE(req: Request) {
         select: { id: true },
       });
 
-      // Delete other sessions from PostgreSQL
+      // ডাটাবেজ থেকে বাকি সব রিফ্রেশ টোকেন ডিলিট করা
       await prisma.refreshToken.deleteMany({
         where: {
           userId: user.userId,
@@ -83,7 +83,13 @@ export async function DELETE(req: Request) {
         },
       });
 
-      // Immediately blacklist all other session IDs in Redis for 15 minutes
+      // যদি বর্তমান সেশনটি ইউজারের মেইন `session` ফিল্ডে থাকে, সেটি আপডেট করা
+      await prisma.user.update({
+        where: { userId: user.userId },
+        data: { session: null },
+      });
+
+      // Redis-এ ইনস্ট্যান্ট ব্ল্যাকলিস্ট করা
       if (otherSessions.length > 0) {
         await Promise.all(
           otherSessions.map((s) =>
@@ -106,7 +112,7 @@ export async function DELETE(req: Request) {
       );
     }
 
-    // Delete the specified session from PostgreSQL
+    // নির্দিষ্ট সেশনটি ডাটাবেজ থেকে ডিলিট করা
     const deleted = await prisma.refreshToken.deleteMany({
       where: {
         id: sessionId,
@@ -121,7 +127,13 @@ export async function DELETE(req: Request) {
       );
     }
 
-    // Immediately blacklist this specific session ID in Redis for 15 minutes
+    // যদি ডিলিট করা সেশনটি ইউজারের কারেন্ট `session` ফিল্ড হয়, সেটি ক্লিয়ার করা
+    await prisma.user.updateMany({
+      where: { userId: user.userId, session: sessionId },
+      data: { session: null },
+    });
+
+    // Redis-এ ইনস্ট্যান্ট ব্ল্যাকলিস্ট করা
     await redis.set(`blacklist:sid:${sessionId}`, "1", { ex: 15 * 60 });
 
     return NextResponse.json({
