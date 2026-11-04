@@ -135,16 +135,20 @@ export async function POST(req: Request) {
       );
     }
 
+    // ১. প্রথমে Refresh Token তৈরি করে ডাটাবেজে সেভ করা এবং তার id (sid) নেওয়া
+    const refreshTokenData = await createRefreshToken(user.userId, req, { rememberMe });
+
     const secret = new TextEncoder().encode(secretKey);
-    // Access token: always 15 minutes; rememberMe is handled by refresh token (30 days)
     const jwtExpiresIn = "15m";
     const maxAgeSeconds = 15 * 60; // 900 seconds
 
+    // ২. এখন `refreshTokenData.id`-কে `sid` হিসেবে access_token-এর ভেতরে পাস করা
     const token = await new SignJWT({
       userId: user.userId,
       name: user.name,
       role: user.role,
       status: user.status,
+      sid: refreshTokenData.id, // <--- এখানে রিফ্রেশ টোকেনের ডাটাবেজ আইডি যুক্ত করা হলো
     })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
@@ -171,8 +175,7 @@ export async function POST(req: Request) {
       path: "/",
     });
 
-    // Generate & set Refresh Token in DB & HttpOnly cookie (30 days if rememberMe, 1 day otherwise)
-    const refreshTokenData = await createRefreshToken(user.userId, req, { rememberMe });
+    // Set Refresh Token cookie
     response.cookies.set(REFRESH_TOKEN_COOKIE, refreshTokenData.rawToken, refreshTokenData.cookieOptions);
 
     // Audit log: Successful user login
