@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 import { jwtVerify } from "jose";
 import { Role } from "@/lib/types";
-import { prisma } from "./prisma";
+import { prisma } from "@/lib/prisma";
 import { cache } from "react";
-import { env } from "./env";
+import { env } from "@/lib/env";
+import { redis } from "@/lib/ratelimit";
+
 export async function verifyRole(allowedRoles: Role[]) {
   try {
     const cookieStore = await cookies();
@@ -13,6 +15,16 @@ export async function verifyRole(allowedRoles: Role[]) {
       return {
         isAuthorized: false,
         message: "Unauthorized access: No token found",
+        status: 401,
+      };
+    }
+
+    // Check if token is blacklisted (logged out)
+    const isBlacklisted = await redis.get(`blacklist:${token}`);
+    if (isBlacklisted) {
+      return {
+        isAuthorized: false,
+        message: "Unauthorized access: Session has been logged out",
         status: 401,
       };
     }
@@ -56,6 +68,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     const token = cookieStore.get("token")?.value;
     if (!token) return null;
 
+    // Check if token is blacklisted (logged out)
+    const isBlacklisted = await redis.get(`blacklist:${token}`);
+    if (isBlacklisted) return null;
+
     const secret = new TextEncoder().encode(
       env.JWT_SECRET || "your-secret-key"
     );
@@ -72,7 +88,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
         where: { userId },
         select: { name: true },
       });
-      if (!user) return null; // user delete hoye gele
+      if (!user || !user.name) return null; // user delete hoye gele
       name = user.name;
     }
 

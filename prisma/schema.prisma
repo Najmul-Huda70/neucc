@@ -2,7 +2,10 @@ generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
 }
-
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "./ERD.md" // TODO: Change path or file extension (.svg, .png, .pdf) as needed
+}
 datasource db {
   provider = "postgresql"
 }
@@ -21,27 +24,57 @@ model User {
   role     Role    @default(MEMBER)
   status   Status
   session String? // for single-session login, store the session ID here
-  // Forgot Password OTP Fields (store the OTP hashed, never plain text)
+  // Forgot Password OTP Fields
   resetOtp          String?
   resetOtpExpiresAt DateTime?
-  isPasswordChanged Boolean @default(false)
+  resetOtpAttempts  Int      @default(0) // brute-force guard: expire OTP after 5 wrong attempts
+  // Login Lockout Fields
+  failedLoginAttempts Int    @default(0) // lockout guard: 10 failed attempts
+  lockedUntil       DateTime? // locked for 15 mins if attempts reach 10
+  isPasswordChanged Boolean  @default(false)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   refreshTokens RefreshToken[]
+  authLogs      AuthLog[]
   user_posts    UserPost[]
 
   @@map("users")
+}
+
+enum AuthAction {
+  LOGIN
+  LOGOUT
+  PASSWORD_RESET
+}
+
+model AuthLog {
+  id        String     @id @default(uuid())
+  userId    String
+  action    AuthAction
+  ip        String?
+  userAgent String?
+  createdAt DateTime   @default(now())
+
+  user      User       @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("auth_logs")
 }
 model OtpVerification {
   id        String   @id @default(cuid())
   email     String   @unique
   otp       String
+  attempts  Int      @default(0) // brute-force guard: expire OTP after 5 wrong attempts
   expiresAt DateTime
   createdAt DateTime @default(now())
 }
 model RefreshToken {
   id        String   @id @default(uuid())
   tokenHash String
+  ip        String?
+  userAgent String?
   expiresAt DateTime
   createdAt DateTime @default(now())
   userId    String

@@ -48,8 +48,8 @@ export async function POST(req: Request) {
     // 4. Upsert to OtpVerification table
     await prisma.otpVerification.upsert({
       where: { email: cleanEmail },
-      update: { otp, expiresAt },
-      create: { email: cleanEmail, otp, expiresAt },
+      update: { otp, expiresAt, attempts: 0 },
+      create: { email: cleanEmail, otp, expiresAt, attempts: 0 },
     });
 
     // 5. Send Email

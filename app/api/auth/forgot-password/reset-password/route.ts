@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { resetPasswordSchema } from "@/lib/validationSchema";
+import { logAuthEvent } from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
@@ -66,12 +67,13 @@ export async function POST(req: Request) {
       },
     });
 
-    // TODO: Clean up any secondary OTP verification records for this email
+    // Clean up any secondary OTP verification records for this email
     await prisma.otpVerification.deleteMany({
       where: { email: user.email },
     });
 
-    // TODO: Send a security notification email about password reset completion
+    // Audit log: Password reset completed
+    await logAuthEvent({ userId: cleanUserId, action: "PASSWORD_RESET", req });
 
     const response = NextResponse.json(
       { message: "Password updated successfully. Please log in." },
