@@ -136,8 +136,9 @@ export async function POST(req: Request) {
     }
 
     const secret = new TextEncoder().encode(secretKey);
-    const jwtExpiresIn = rememberMe ? "30d" : "1d";
-    const maxAgeSeconds = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
+    // Access token: always 15 minutes; rememberMe is handled by refresh token (30 days)
+    const jwtExpiresIn = "15m";
+    const maxAgeSeconds = 15 * 60; // 900 seconds
 
     const token = await new SignJWT({
       userId: user.userId,
@@ -170,8 +171,8 @@ export async function POST(req: Request) {
       path: "/",
     });
 
-    // Generate & set long-lived 30-day Refresh Token in DB & HttpOnly cookie
-    const refreshTokenData = await createRefreshToken(user.userId, req);
+    // Generate & set Refresh Token in DB & HttpOnly cookie (30 days if rememberMe, 1 day otherwise)
+    const refreshTokenData = await createRefreshToken(user.userId, req, { rememberMe });
     response.cookies.set(REFRESH_TOKEN_COOKIE, refreshTokenData.rawToken, refreshTokenData.cookieOptions);
 
     // Audit log: Successful user login

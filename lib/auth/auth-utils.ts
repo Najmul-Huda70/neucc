@@ -19,7 +19,9 @@ export async function createJwtToken(user: {
     throw new Error("JWT secret is missing");
   }
   const secret = new TextEncoder().encode(secretKey);
-  const expiresIn = rememberMe ? "30d" : "1d";
+  // Access token: always 15 minutes regardless of rememberMe
+  // rememberMe is handled by the refresh token (30 days)
+  const expiresIn = "15m";
   const token = await new SignJWT({
     userId: user.userId,
     name: user.name,
@@ -31,7 +33,9 @@ export async function createJwtToken(user: {
     .setExpirationTime(expiresIn)
     .sign(secret);
 
-  const maxAge = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24; // seconds
+  // Cookie max-age: 15 minutes (matches JWT expiry)
+  // rememberMe only affects refresh token lifetime (30 days)
+  const maxAge = 15 * 60; // 900 seconds
   const cookieOptions = {
     httpOnly: true,
     secure: env.NODE_ENV === "production",

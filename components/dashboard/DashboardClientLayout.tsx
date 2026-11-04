@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Sidebar from "@/components/dashboard/Sidebar";
 import DashboardFooter from "@/components/dashboard/DashboardFooter";
+import TokenRefresher from "@/components/auth/TokenRefresher";
 import { DashboardClientLayoutProps, Role } from "@/lib/types";
 
 export default function DashboardClientLayout({
@@ -16,6 +17,8 @@ export default function DashboardClientLayout({
       className="min-h-screen w-full flex flex-col lg:flex-row transition-colors duration-300"
       style={{ backgroundColor: "var(--bg-app)", color: "var(--text-primary)" }}
     >
+      {/* Silent background token refresh — keeps session alive every 14 min */}
+      <TokenRefresher />
       <Sidebar
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
