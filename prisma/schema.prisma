@@ -2,7 +2,10 @@ generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
 }
-
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "./ERD.md" // TODO: Change path or file extension (.svg, .png, .pdf) as needed
+}
 datasource db {
   provider = "postgresql"
 }
