@@ -23,8 +23,8 @@ export function hashToken(token: string): string {
 }
 
 /**
- * Generate a new random refresh token, hash it, store it in DB with device/IP metadata, and return raw token & cookie options.
- * Expiry is dynamic based on `rememberMe` (30 days vs 1 day) or custom `expiryDays`.
+ * Generate a new random refresh token, hash it, store it in DB with device/IP metadata, and return raw token, cookie options, and database record id (sid).
+ * Expiry is dynamic based on `rememberMe` (30 days vs 7 days) or custom `expiryDays`.
  */
 export async function createRefreshToken(
   userId: string,
@@ -48,7 +48,8 @@ export async function createRefreshToken(
   const ip = req ? getClientIp(req) : undefined;
   const userAgent = req ? getUserAgent(req) : undefined;
 
-  await prisma.refreshToken.create({
+  // ডাটাবেজে রেকর্ড তৈরি করে পুরো রেকর্ডটি সেভ করা হলো যাতে id পাওয়া যায়
+  const refreshTokenRecord = await prisma.refreshToken.create({
     data: {
       userId,
       tokenHash,
@@ -66,12 +67,17 @@ export async function createRefreshToken(
     path: "/",
   };
 
-  return { rawToken, cookieOptions, expiresAt };
+  return { 
+    id: refreshTokenRecord.id, // sid হিসেবে ব্যবহার করার জন্য id রিটার্ন করা হলো
+    rawToken, 
+    cookieOptions, 
+    expiresAt 
+  };
 }
 
 /**
  * Rotate refresh token: verify existing token from DB, invalidate it, and issue a new pair of access & refresh tokens.
- * Inherits the original lifespan of the token (e.g., 30 days if rememberMe was true, 1 day otherwise).
+ * Inherits the original lifespan of the token (e.g., 30 days if rememberMe was true, 7 days otherwise).
  */
 export async function rotateRefreshToken(rawToken: string, req?: Request) {
   const tokenHash = hashToken(rawToken);
@@ -111,10 +117,10 @@ export async function rotateRefreshToken(rawToken: string, req?: Request) {
     where: { id: existingRecord.id },
   }).catch(() => {});
 
-  // Create new refresh token preserving the original duration (e.g. 30 days or 1 day)
+  // Create new refresh token preserving the original duration (e.g. 30 days or 7 days)
   const newRefreshToken = await createRefreshToken(user.userId, req, { expiryDays });
 
-  // Create new access token (15 minutes)
+  // Create new access token (15 minutes) with sid
   const secretKey = env.JWT_SECRET;
   if (!secretKey) throw new Error("JWT_SECRET is missing");
   const secret = new TextEncoder().encode(secretKey);
@@ -124,6 +130,7 @@ export async function rotateRefreshToken(rawToken: string, req?: Request) {
     name: user.name,
     role: user.role,
     status: user.status,
+    sid: newRefreshToken.id, // টোকেন রিফ্রেশ করার সময়ও নতুন সেশনের id (sid) পাস করা হলো
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
