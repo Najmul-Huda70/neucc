@@ -6,12 +6,11 @@ import { logAuthEvent } from "@/lib/auth";
 
 export async function POST(req: Request) {
   try {
-    // Parse incoming request body safely
     const body = await req.json().catch(() => null);
 
     // TODO: Implement rate limiting for password reset attempts
 
-    // 1. Validate request body using Zod schema
+    // * Validate reset password request payload
     const validation = resetPasswordSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
@@ -24,12 +23,12 @@ export async function POST(req: Request) {
     const cleanUserId = userId.trim().toUpperCase();
     const cleanOtp = otp.trim();
 
-    // Query user record from PostgreSQL
+    // ? Find user by unique ID
     const user = await prisma.user.findUnique({
       where: { userId: cleanUserId },
     });
 
-    // 3. Verify user exists, OTP matches, and expiry has not passed
+    // ! Verify user OTP session and validity
     if (!user || !user.resetOtp || !user.resetOtpExpiresAt) {
       return NextResponse.json(
         { message: "Invalid request or session not found" },
@@ -44,7 +43,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Check if the current time has exceeded the extended resetOtpExpiresAt
+    // ! Check if reset window has expired
     if (new Date() > new Date(user.resetOtpExpiresAt)) {
       return NextResponse.json(
         { message: "Reset window has expired. Please start over." },
@@ -52,11 +51,11 @@ export async function POST(req: Request) {
       );
     }
 
-    // 4. Hash the new password using bcrypt
+    // * Hash new password with bcrypt
     const saltRounds = 12;
     const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
 
-    // 5. Update user password and permanently delete (মুছে ফেলা) OTP fields in database
+    // * Update password and clear OTP fields
     await prisma.user.update({
       where: { userId: cleanUserId },
       data: {
@@ -67,12 +66,12 @@ export async function POST(req: Request) {
       },
     });
 
-    // Clean up any secondary OTP verification records for this email
+    // * Remove residual OTP verification records
     await prisma.otpVerification.deleteMany({
       where: { email: user.email },
     });
 
-    // Audit log: Password reset completed
+    // * Record password reset audit event
     await logAuthEvent({ userId: cleanUserId, action: "PASSWORD_RESET", req });
 
     const response = NextResponse.json(
@@ -80,7 +79,7 @@ export async function POST(req: Request) {
       { status: 200 }
     );
 
-    // Clear any reset token cookie from the client browser
+    // * Clear password reset token cookie
     response.cookies.set({
       name: "password_reset_token",
       value: "",
@@ -90,7 +89,7 @@ export async function POST(req: Request) {
 
     return response;
   } catch (error) {
-    // TODO: Log unexpected exceptions to monitoring service
+    // ! Handle unexpected reset password error
     console.error("Reset Password Error:", error);
     return NextResponse.json(
       { message: "Internal server error" },

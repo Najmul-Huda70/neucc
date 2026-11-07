@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => null);
     
-    // Zod Validation Check
+    // * Validate OTP verification request payload
     const validationResult = verifyOtpSchema.safeParse(body);
     if (!validationResult.success) {
       return NextResponse.json(
@@ -21,6 +21,7 @@ export async function POST(req: Request) {
     const cleanEmail = email.toLowerCase();
     const cleanOtp = otp;
 
+    // ? Fetch OTP verification record by email
     const record = await prisma.otpVerification.findUnique({
       where: { email: cleanEmail },
     });
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Check Expiry Time first
+    // ! Check if OTP code has expired
     if (new Date() > new Date(record.expiresAt)) {
       return NextResponse.json(
         { error: "OTP has expired. Please request a new one." },
@@ -40,13 +41,13 @@ export async function POST(req: Request) {
       );
     }
 
-    // Check OTP Match
+    // ? Verify submitted OTP code
     if (record.otp !== cleanOtp) {
       const currentAttempts = (record.attempts ?? 0) + 1;
       const MAX_ATTEMPTS = 5;
 
+      // ! Invalidate OTP after maximum failed attempts
       if (currentAttempts >= MAX_ATTEMPTS) {
-        // Invalidate OTP immediately
         await prisma.otpVerification.delete({
           where: { email: cleanEmail },
         }).catch(() => {});
@@ -68,24 +69,29 @@ export async function POST(req: Request) {
       );
     }
 
-    // ১. SECURITY: ওটিপি একবার সফলভাবে ভেরিফাই হলে তা টেবিল থেকে ডিলিট করে দিন
+    // * Delete verified OTP record from database
     await prisma.otpVerification.delete({
       where: { email: cleanEmail },
     }).catch(() => {});
 
-    // ২. SECURITY: jose দিয়ে টোকেন তৈরি (মেয়াদ ৫ মিনিট করা হলো)
+    // * Sign temporary email verification JWT
     const secret = new TextEncoder().encode(env.JWT_SECRET || "fallback_secret_key");
     const verificationToken = await new SignJWT({ email: cleanEmail, verified: true })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("5m")
       .sign(secret);
 
+    const sessionExpiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
     const response = NextResponse.json(
-      { success: true, message: "Email verified successfully" },
+      {
+        success: true,
+        message: "Email verified successfully",
+        expiresAt: sessionExpiresAt,
+      },
       { status: 200 }
     );
 
-    // ৩. HTTP-only Cookie সেট করা
+    // * Set secure membership verification cookie
     response.cookies.set({
       name: "membership_verified",
       value: verificationToken,
@@ -98,6 +104,7 @@ export async function POST(req: Request) {
 
     return response;
   } catch (error) {
+    // ! Handle unexpected OTP verification error
     console.error("Verify OTP Error:", error);
     return NextResponse.json(
       { error: "Internal server error" },

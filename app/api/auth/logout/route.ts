@@ -15,27 +15,27 @@ export async function POST(req: Request) {
     const token = cookieStore.get("token")?.value;
     const rawRefreshToken = cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
 
-    // Blacklist access token in Redis so it cannot be reused even if stolen
+    // * Blacklist active JWT access token in Redis
     if (token) {
       try {
         const secret = new TextEncoder().encode(env.JWT_SECRET);
         const { payload } = await jwtVerify(token, secret);
         const exp = payload.exp as number | undefined;
 
-        // TTL = remaining token lifetime (so Redis auto-cleans it when it would've expired)
         const ttl = exp ? Math.max(exp - Math.floor(Date.now() / 1000), 1) : 86400;
         await redis.set(`blacklist:${token}`, "1", { ex: ttl });
 
         const userId = (payload.userId ?? payload.sub) as string | undefined;
         if (userId) {
+          // * Log user logout audit event
           await logAuthEvent({ userId, action: "LOGOUT", req });
         }
       } catch {
-        // Token already invalid — still proceed with logout
+        // ! Ignore invalid token errors during logout
       }
     }
 
-    // Revoke refresh token from database
+    // * Revoke refresh token session in database
     if (rawRefreshToken) {
       await revokeRefreshToken(rawRefreshToken);
     }
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
       { status: 200 }
     );
 
-    // Clear access token cookie
+    // * Clear authentication cookies on response
     response.cookies.set("token", "", {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
@@ -55,11 +55,11 @@ export async function POST(req: Request) {
       path: "/",
     });
 
-    // Clear refresh token cookie
     response.cookies.delete(REFRESH_TOKEN_COOKIE);
 
     return response;
   } catch (error) {
+    // ! Handle unexpected logout error
     console.error("Logout error:", error);
     return NextResponse.json(
       { message: "Internal server error" },

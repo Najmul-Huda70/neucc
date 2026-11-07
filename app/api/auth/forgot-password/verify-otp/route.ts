@@ -4,12 +4,11 @@ import { forgotPasswordVerifyOtpSchema } from "@/lib/validationSchema";
 
 export async function POST(req: Request) {
   try {
-    // Parse request body safely
     const body = await req.json().catch(() => null);
 
-    // TODO: Add rate-limiting check here if required
+    // TODO: Add rate limiting for verification attempts
 
-    // 1. Validate request body using Zod schema
+    // * Validate OTP verification request payload
     const validation = forgotPasswordVerifyOtpSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
@@ -22,12 +21,12 @@ export async function POST(req: Request) {
     const cleanUserId = userId.trim().toUpperCase();
     const cleanOtp = otp.trim();
 
-    // Query user record from the database via Prisma
+    // ? Find user by unique ID
     const user = await prisma.user.findUnique({
       where: { userId: cleanUserId },
     });
 
-    // Verify user existence and active OTP state
+    // ! Validate user and active OTP existence
     if (!user || !user.resetOtp || !user.resetOtpExpiresAt) {
       return NextResponse.json(
         { message: "Invalid request or OTP expired" },
@@ -35,7 +34,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Verify if OTP has already expired
+    // ! Verify OTP expiration timestamp
     if (new Date() > new Date(user.resetOtpExpiresAt)) {
       return NextResponse.json(
         { message: "OTP has expired. Please request a new one." },
@@ -43,13 +42,13 @@ export async function POST(req: Request) {
       );
     }
 
-    // Verify if OTP matches
+    // ? Verify matching OTP code
     if (user.resetOtp !== cleanOtp) {
       const currentAttempts = (user.resetOtpAttempts ?? 0) + 1;
       const MAX_ATTEMPTS = 5;
 
+      // ! Invalidate OTP after maximum failed attempts
       if (currentAttempts >= MAX_ATTEMPTS) {
-        // Expire the OTP immediately to prevent further brute-force
         await prisma.user.update({
           where: { userId: cleanUserId },
           data: {
@@ -76,10 +75,9 @@ export async function POST(req: Request) {
       );
     }
 
-    // Extend validity by 5 minutes from the current time
+    // * Extend OTP validity for password reset
     const extendedExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
-    // Update resetOtpExpiresAt and reset attempts in the database
     await prisma.user.update({
       where: { userId: cleanUserId },
       data: {
@@ -88,7 +86,6 @@ export async function POST(req: Request) {
       },
     });
 
-    // Return the updated expiresAt timestamp in the JSON response
     return NextResponse.json(
       {
         message: "OTP verified successfully",
@@ -98,7 +95,7 @@ export async function POST(req: Request) {
       { status: 200 }
     );
   } catch (error) {
-    // TODO: Log error to external error tracking service
+    // ! Handle unexpected OTP verification error
     console.error("Verify OTP Error:", error);
     return NextResponse.json(
       { message: "Internal server error" },

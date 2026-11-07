@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   const code = searchParams.get("code");
   const state = searchParams.get("state");
 
-  // 1. Anti-CSRF OAuth State verification
+  // ! Verify anti-CSRF OAuth state parameter
   const cookieStore = await cookies();
   const storedState = cookieStore.get("oauth_state")?.value;
 
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   }
 
   try {
-    // 2. Google-এর সাথে Code এক্সচেঞ্জ করে Access Token আনা
+    // * Exchange authorization code for Google access token
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -43,7 +43,7 @@ export async function GET(req: Request) {
       throw new Error(tokens.error_description || "Failed to fetch Google tokens");
     }
 
-    // 3. Access Token দিয়ে ইউজারের Google Profile Information নেওয়া
+    // * Fetch Google user profile information
     const userProfileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
@@ -51,26 +51,25 @@ export async function GET(req: Request) {
     const googleUser = await userProfileResponse.json();
     const userEmail = googleUser.email?.toLowerCase();
 
-    // 4. ডাটাবেজে ইমেইল দিয়ে ইউজার চেক করা
+    // ? Find registered user by email address
     const existingUser = await prisma.user.findUnique({
       where: { email: userEmail },
     });
 
-    // ডাটাবেজে না থাকলে লগইন বাতিল (কারণ শুধু রেজিস্টার্ড সদস্যরা লগইন করতে পারবে)
     if (!existingUser) {
       return NextResponse.redirect(
         new URL("/login?error=user_not_found", req.url)
       );
     }
 
-    // একাউন্ট যদি ACTIVE না থাকে
+    // ! Block inactive user accounts from login
     if (existingUser.status !== "ACTIVE") {
       return NextResponse.redirect(
         new URL("/login?error=account_deactivated", req.url)
       );
     }
 
-    // 5. JWT Access Token জেনারেট করা (jose দিয়ে standard format)
+    // * Generate signed JWT access token
     const secret = new TextEncoder().encode(env.JWT_SECRET || "fallback_super_secret_key");
     const token = await new SignJWT({
       userId: existingUser.userId,
@@ -83,19 +82,17 @@ export async function GET(req: Request) {
       .setExpirationTime("15m")
       .sign(secret);
 
-    // 6. ড্যাশবোর্ডে রিডাইরেক্ট রেসপন্স
     const response = NextResponse.redirect(new URL("/dashboard", req.url));
 
-    // কুকিতে Access Token সেট করা
+    // * Set access and refresh token cookies
     response.cookies.set("token", token, {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
       sameSite: "strict",
-      maxAge: 15 * 60, // 15 minutes (refresh token handles long-lived sessions)
+      maxAge: 15 * 60,
       path: "/",
     });
 
-    // 7. 30-day Refresh Token জেনারেট ও কুকিতে সেট করা
     const refreshTokenData = await createRefreshToken(existingUser.userId, req, { rememberMe: true });
     response.cookies.set(
       REFRESH_TOKEN_COOKIE,
@@ -103,20 +100,19 @@ export async function GET(req: Request) {
       refreshTokenData.cookieOptions
     );
 
-    // 8. ব্যবহৃত oauth_state কুকি ডিলিট করা
+    // * Remove consumed OAuth state cookie
     response.cookies.delete("oauth_state");
 
-    // 9. Audit log: Google OAuth login
+    // * Record successful login audit event
     await logAuthEvent({ userId: existingUser.userId, action: "LOGIN", req });
 
     return response;
   } catch (error) {
-    // Log specific error code for debugging
+    // ! Handle OAuth callback error and redirect
     const errMsg = error instanceof Error ? error.message : String(error);
     const errCode = (error as { code?: string })?.code ?? "";
     console.error("Google Auth Error:", errCode, errMsg, error);
 
-    // Surface specific DB column error separately
     if (errCode === "P2022") {
       console.error(
         "[Google Auth] DB schema mismatch — run `npx prisma db push` to sync the schema."
