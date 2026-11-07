@@ -188,7 +188,7 @@ export async function POST(req: Request) {
       password: plainAdminPassword,
       role: Role.ADMIN,
       postTitle,
-      customSubject: "🎉 Welcome! Your Admin Credentials - NEU Computer Club",
+      customSubject: "Welcome! Your Admin Credentials - NEU Computer Club",
       customHeading: `Welcome to Executive Committee - ${year}!`,
     }).catch((err) =>
       console.error("Failed to send welcome credentials email:", err)

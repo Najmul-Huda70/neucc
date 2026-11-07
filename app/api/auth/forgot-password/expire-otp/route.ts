@@ -16,6 +16,7 @@ export async function POST(req: Request) {
       orConditions.push({ userId: uId.toUpperCase() }, { email: uId.toLowerCase() });
     }
 
+    // * Invalidate pending OTP codes in database
     if (orConditions.length > 0) {
       await prisma.user.updateMany({
         where: {
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
       { status: 200 }
     );
 
-    // Clear password_reset_token cookie across root path
+    // * Clear reset token cookie on response
     response.cookies.set({
       name: "password_reset_token",
       value: "",
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
 
     return response;
   } catch (error) {
+    // ! Handle unexpected expire OTP error
     console.error("Expire OTP Error:", error);
     return NextResponse.json(
       { message: "Internal server error" },

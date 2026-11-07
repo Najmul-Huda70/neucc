@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { env } from "@/lib/env";
 
 export async function GET(req: Request) {
-  // 1. Generate a cryptographically secure random state parameter (anti-CSRF nonce)
+  // * Generate anti-CSRF random state nonce
   const state = crypto.randomBytes(32).toString("hex");
 
   const origin = new URL(req.url).origin;
@@ -26,15 +26,14 @@ export async function GET(req: Request) {
   const qs = new URLSearchParams(options).toString();
   const response = NextResponse.redirect(`${rootUrl}?${qs}`);
 
-  // 2. Store state in an HttpOnly cookie for callback verification
+  // * Store state parameter in secure cookie
   response.cookies.set("oauth_state", state, {
     httpOnly: true,
     secure: env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 10 * 60, // 10 minutes
+    maxAge: 10 * 60,
     path: "/",
   });
 
   return response;
 }
-

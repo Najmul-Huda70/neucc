@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { sendPasswordResetOtpEmail } from "@/lib/mailer";
 import { forgotPasswordSendOtpSchema } from "@/lib/validationSchema";
 
-// Helper function to safely mask email
+// * Mask email address for user privacy
 function maskEmail(email: string): string {
   const [localPart, domain] = email.split("@");
   if (!domain) return email;
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
 
     // TODO: Add rate limiting for OTP send requests
 
-    // 1. Validate request body with Zod schema
+    // * Validate OTP request payload
     const validation = forgotPasswordSendOtpSchema.safeParse(body);
     if (!validation.success) {
       return NextResponse.json(
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const { identifier } = validation.data;
     const cleanIdentifier = identifier.trim();
 
-    // User ID বা Email দিয়ে ইউজার খোঁজা
+    // ? Find active user by identifier
     const user = await prisma.user.findFirst({
       where: {
         OR: [
@@ -42,25 +42,27 @@ export async function POST(req: Request) {
       },
     });
 
+    // ! Return error if user does not exist
     if (!user) {
       return NextResponse.json(
-        { message: "If this account exists, an OTP has been sent to the registered email." },
-        { status: 200 }
+        { message: "User ID or Email not found" },
+        { status: 404 }
       );
     }
 
+    // ! Block inactive accounts from password reset
     if (user.status !== "ACTIVE") {
       return NextResponse.json(
-        { message: "If this account exists, an OTP has been sent to the registered email." },
-        { status: 200 }
+        { message: `Your account is ${user.status.toLowerCase()}. You cannot reset password.` },
+        { status: 403 }
       );
     }
 
-    // 6 Digit Crypto/Random OTP জেনারেট করা
+    // * Generate six digit numeric OTP code
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiresAt = new Date(Date.now() + 2 * 60 * 1000); // 2 Minutes validity
+    const otpExpiresAt = new Date(Date.now() + 2 * 60 * 1000);
 
-    // ডাটাবেজে OTP আপডেট করা
+    // * Store generated OTP in database
     await prisma.user.update({
       where: { userId: user.userId },
       data: {
@@ -70,7 +72,7 @@ export async function POST(req: Request) {
       },
     });
 
-    // ইমেইল পাঠানো
+    // * Send password reset email with OTP
     await sendPasswordResetOtpEmail({
       email: user.email,
       name: user.name,
@@ -87,6 +89,7 @@ export async function POST(req: Request) {
       { status: 200 }
     );
   } catch (error) {
+    // ! Handle unexpected send OTP errors
     console.error("Send Password Reset OTP Error:", error);
     return NextResponse.json(
       { message: "Internal server error" },

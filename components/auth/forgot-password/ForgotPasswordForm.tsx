@@ -260,6 +260,10 @@ export default function ForgotPasswordForm() {
 
       if (!res.ok) throw new Error(data?.message || "Failed to send OTP");
 
+      if (!data?.userId) {
+        throw new Error(data?.message || "User ID or Email not found");
+      }
+
       const expiry = data.resetOtpExpiresAt || data.expiresAt || null;
 
       setUserId(data.userId);

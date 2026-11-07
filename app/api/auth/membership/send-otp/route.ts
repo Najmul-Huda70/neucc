@@ -6,7 +6,7 @@ import { sendOtpSchema } from "@/lib/validationSchema";
 
 export async function POST(req: Request) {
   try {
-    // 1. Check if membership registration is open
+    // ? Verify if membership registration is open
     const settingsRes = await getSystemSettings();
     if (!settingsRes.success || !settingsRes.data?.isMembershipOpen) {
       return NextResponse.json(
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
 
     const body = await req.json().catch(() => null);
 
-    // Zod Validation Check
+    // * Validate send OTP request payload
     const validationResult = sendOtpSchema.safeParse(body);
     if (!validationResult.success) {
       return NextResponse.json(
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     const { email } = validationResult.data;
     const cleanEmail = email.toLowerCase();
 
-    // 2. Check if email already registered
+    // ? Check if email is already registered
     const existingUser = await prisma.user.findUnique({
       where: { email: cleanEmail },
     });
@@ -41,25 +41,29 @@ export async function POST(req: Request) {
       );
     }
 
-    // 3. Generate OTP & Expiry (5 mins)
+    // * Generate OTP and store in database
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
-    // 4. Upsert to OtpVerification table
     await prisma.otpVerification.upsert({
       where: { email: cleanEmail },
       update: { otp, expiresAt, attempts: 0 },
       create: { email: cleanEmail, otp, expiresAt, attempts: 0 },
     });
 
-    // 5. Send Email
+    // * Send membership verification email with OTP
     await sendMembershipOtpEmail({ email: cleanEmail, otp });
 
     return NextResponse.json(
-      { success: true, message: "Verification OTP sent to your email" },
+      {
+        success: true,
+        message: "Verification OTP sent to your email",
+        expiresAt: expiresAt.toISOString(),
+      },
       { status: 200 }
     );
   } catch (error) {
+    // ! Handle unexpected send OTP error
     console.error("Send Membership OTP Error:", error);
     return NextResponse.json(
       { error: "Failed to send OTP" },
