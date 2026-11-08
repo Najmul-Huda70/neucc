@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { Trash2 } from "lucide-react";
 import { RoleBadge, StatusBadge } from "./UserBadges";
 import { UserRow } from "../UsersTable";
 
@@ -8,7 +9,16 @@ import { UserRow } from "../UsersTable";
 export function getPostTitles(u: UserRow): string | null {
   if (u.user_posts && u.user_posts.length > 0) {
     const titles = u.user_posts
-      .map((up) => up.post?.postTitle)
+      .map((up) => {
+        const title = up.post?.postTitle;
+        if (!title) return null;
+        if (up.committee?.type && up.committee?.year) {
+          const typeStr =
+            up.committee.type.charAt(0) + up.committee.type.slice(1).toLowerCase();
+          return `${title} (${typeStr} '${String(up.committee.year).slice(-2)})`;
+        }
+        return title;
+      })
       .filter(Boolean)
       .join(", ");
     return titles || null;
@@ -47,8 +57,13 @@ export default function UserRowItem({
         transition={{ duration: 0.2 }}
         className="border-t border-(--btn-secondary-border) text-(--text-primary)"
       >
-        <td className="p-3 font-medium">
-          {user.name}
+        <td className="p-3">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-semibold text-(--text-primary)">{user.name}</span>
+            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-(--stat-card-bg) text-(--text-secondary) border border-(--btn-secondary-border)">
+              {user.userId}
+            </span>
+          </div>
           {postTitles ? (
             <div className="text-[10px] font-normal text-(--text-secondary)">{postTitles}</div>
           ) : user.session ? (
@@ -64,11 +79,14 @@ export default function UserRowItem({
         </td>
         <td className="p-3 text-right">
           <button
+            type="button"
             onClick={onDeleteClick}
             disabled={isBusy}
-            className="rounded-lg border border-(--text-important)/40 px-2.5 py-1 text-[10px] font-semibold text-(--text-important) hover:bg-(--text-important)/10 disabled:opacity-50 cursor-pointer"
+            title="Delete User"
+            aria-label="Delete User"
+            className="p-1.5 rounded-lg hover:text-red-500 text-(--text-important) hover:bg-(--text-important)/10 transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center"
           >
-            Delete
+            <Trash2 size={15} />
           </button>
         </td>
       </motion.tr>
@@ -86,7 +104,12 @@ export default function UserRowItem({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold text-sm text-(--text-primary) truncate">{user.name}</p>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <p className="font-semibold text-sm text-(--text-primary) truncate">{user.name}</p>
+            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-(--stat-card-bg) text-(--text-secondary) border border-(--btn-secondary-border)">
+              {user.userId}
+            </span>
+          </div>
           <p className="text-[11px] text-(--text-secondary) truncate">{user.email}</p>
           {postTitles && (
             <p className="text-[10px] text-(--text-secondary) mt-0.5">{postTitles}</p>
@@ -97,11 +120,14 @@ export default function UserRowItem({
       <div className="flex items-center justify-between gap-2 pt-1 border-t border-(--btn-secondary-border)">
         <RoleBadge role={user.role} onClick={onRoleClick} />
         <button
+          type="button"
           onClick={onDeleteClick}
           disabled={isBusy}
-          className="rounded-lg border border-(--text-important)/40 px-2 py-1 text-[10px] font-semibold text-(--text-important) hover:bg-(--text-important)/10 disabled:opacity-50 cursor-pointer"
+          title="Delete User"
+          aria-label="Delete User"
+          className="p-1.5 rounded-lg text-(--text-important) hover:bg-(--text-important)/10 transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center"
         >
-          Delete
+          <Trash2 size={15} />
         </button>
       </div>
     </motion.div>

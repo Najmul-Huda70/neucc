@@ -37,8 +37,8 @@ export async function PATCH(req: Request) {
       );
     }
 
-    if (userId === adminId && status === Status.CLOSED) {
-      return NextResponse.json({ success: false, message: "You cannot Closed your own account." }, { status: 400 });
+    if (userId === adminId && status && status !== Status.ACTIVE) {
+      return NextResponse.json({ success: false, message: "You cannot deactivate or close your own account." }, { status: 400 });
     }
     if (userId === adminId && role && role !== "ADMIN") {
       return NextResponse.json({ success: false, message: "You cannot demote your own account." }, { status: 400 });
@@ -152,9 +152,15 @@ export async function PATCH(req: Request) {
         await tx.userPost.deleteMany({
           where: {
             userId,
-            committeeId,
             status: Status.ACTIVE,
           }
+        });
+      }
+
+      // Revoke active sessions if account is deactivated or closed
+      if (status === Status.DEACTIVATED || status === Status.CLOSED) {
+        await tx.refreshToken.deleteMany({
+          where: { userId },
         });
       }
 
