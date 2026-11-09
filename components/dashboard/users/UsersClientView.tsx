@@ -2,12 +2,9 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus } from "lucide-react";
-import Button from "@/components/ui/Button";
 import SearchInput from "@/components/ui/SearchInput";
 import PageHeader from "@/components/dashboard/PageHeader";
 import UsersTable, { UserRow } from "@/components/dashboard/users/UsersTable";
-import CreateUserModal from "@/components/dashboard/users/CreateUserModal";
 
 interface UsersClientViewProps {
   initialUsers: UserRow[];
@@ -22,7 +19,6 @@ export default function UsersClientView({
   const searchParams = useSearchParams();
 
   const [users, setUsers] = useState<UserRow[]>(initialUsers);
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Sync state if initialUsers changes from server re-fetch
   useEffect(() => {
@@ -65,7 +61,7 @@ export default function UsersClientView({
 
   return (
     <div className="space-y-8">
-      {/* Top Header with Back Path (Dashboard / Users), Title 'Users', SearchInput & Add User Button */}
+      {/* Top Header with Back Path (Dashboard / Users), Title 'Users', and SearchInput */}
       <PageHeader
         title="Users"
         breadcrumbs={[
@@ -73,37 +69,16 @@ export default function UsersClientView({
           { label: "Users" },
         ]}
         action={
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-            {/* Standard SearchInput matching Event Header */}
-            <SearchInput
-              initialValue={currentSearch}
-              placeholder="Search users..."
-              paramName="search"
-            />
-
-            {/* Standard Button matching Event Header size */}
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              onClick={() => setIsModalOpen(true)}
-              className="shrink-0"
-            >
-              <Plus size={16} /> Add User
-            </Button>
-          </div>
+          <SearchInput
+            initialValue={currentSearch}
+            placeholder="Search users..."
+            paramName="search"
+          />
         }
       />
 
       {/* Directory Table */}
       <UsersTable users={filteredUsers} onChanged={handleRefresh} />
-
-      {/* Create User Modal */}
-      <CreateUserModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onCreated={handleRefresh}
-      />
     </div>
   );
 }

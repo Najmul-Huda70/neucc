@@ -4,7 +4,24 @@ import { useEffect, useState } from "react";
 import Modal from "@/components/ui/modal/Modal";
 import { Role } from "@/lib/types";
 import { UserRow } from "./UsersTable";
-import { CommitteeOption } from "./CreateUserModal";
+
+export interface CommitteePost {
+  postId?: string;
+  postTitle: string;
+  user_posts?: {
+    user?: {
+      name?: string;
+    };
+  }[];
+}
+
+export interface CommitteeOption {
+  committeeId?: string;
+  type: string;
+  year: number;
+  status: string;
+  posts: CommitteePost[];
+}
 
 interface RoleChangeModalProps {
   isOpen: boolean;

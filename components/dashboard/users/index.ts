@@ -7,9 +7,8 @@ export type { UserRow } from "./UsersTable";
 export { default as UsersTableSkeleton } from "./UsersTableSkeleton";
 
 // Modals
-export { default as CreateUserModal } from "./CreateUserModal";
-export type { CommitteeOption, CommitteePost } from "./CreateUserModal";
 export { default as RoleChangeModal } from "./RoleChangeModal";
+export type { CommitteeOption, CommitteePost } from "./RoleChangeModal";
 export { default as StatusChangeModal } from "./StatusChangeModal";
 export type { StatusType } from "./StatusChangeModal";
 export { default as DeleteUserConfirmationModal } from "./DeleteUserConfirmationModal";
