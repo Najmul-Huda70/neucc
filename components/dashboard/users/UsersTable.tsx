@@ -7,7 +7,7 @@ import ColumnFilterDropdown from "./ColumnFilterDropdown";
 import UserRowItem from "./table/UserRowItem";
 import StatusChangeModal, { StatusType } from "@/components/dashboard/users/StatusChangeModal";
 import RoleChangeModal from "./RoleChangeModal";
-import DeleteUserConfirmationModal from "./DeleteUserConfirmationModal";
+import DeleteConfirmationModal from "@/components/ui/modal/DeleteConfirmationModal";
 
 export interface UserRow extends UserBase {
   posts?: { postId: string; postTitle: string }[];
@@ -15,7 +15,7 @@ export interface UserRow extends UserBase {
     postId: string;
     committeeId: string;
     post?: { postTitle: string };
-    committee?: { year: string; type: string };
+    committee?: { year: string | number; type: string };
   }[];
 }
 
@@ -84,29 +84,6 @@ export default function UsersTable({ users, onChanged }: UsersTableProps) {
     }
   };
 
-  const handleDeleteConfirm = async () => {
-    if (!deleteUserTarget) return;
-    setBusyId(deleteUserTarget.userId);
-    try {
-      const res = await fetch("/api/users/delete/admin", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: deleteUserTarget.userId }),
-      });
-      if (res.ok) {
-        setDeleteUserTarget(null);
-        onChanged();
-      } else {
-        const data = await res.json();
-        alert(data.message || "Failed to delete user.");
-      }
-    } catch {
-      alert("An error occurred while deleting user.");
-    } finally {
-      setBusyId(null);
-    }
-  };
-console.log(users);
   const displayedUsers = useMemo(() => {
     let list = [...users];
     if (roleFilter.length > 0) {
@@ -155,14 +132,14 @@ console.log(users);
   return (
     <>
       {/* Desktop / Tablet Layout */}
-      <div className="hidden sm:block overflow-x-auto rounded-2xl border border-(--btn-secondary-border) bg-(--card-bg)">
+      <div className="hidden sm:block overflow-x-auto rounded-md border border-(--btn-secondary-border) bg-(--card-bg)">
         <table className="w-full text-left text-xs table-fixed">
           <colgroup>
-            <col className="w-[30%]" />
-            <col className="w-[30%]" />
-            <col className="w-[15%]" />
-            <col className="w-[15%]" />
-            <col className="w-[10%]" />
+            <col className="w-[35%]" />
+            <col className="w-[33%]" />
+            <col className="w-[12%]" />
+            <col className="w-[12%]" />
+            <col className="w-[8%]" />
           </colgroup>
           <thead className="bg-(--stat-card-bg) text-(--text-secondary) border-b border-(--btn-secondary-border)">
             <tr>
@@ -176,22 +153,26 @@ console.log(users);
               </th>
               <th className="p-3 font-semibold">Email</th>
               <th className="p-3 text-center">
-                <ColumnFilterDropdown
-                  label="Role"
-                  options={ROLE_OPTIONS}
-                  selected={roleFilter}
-                  onChange={setRoleFilter}
-                />
+                <div className="flex justify-center">
+                  <ColumnFilterDropdown
+                    label="Role"
+                    options={ROLE_OPTIONS}
+                    selected={roleFilter}
+                    onChange={setRoleFilter}
+                  />
+                </div>
               </th>
               <th className="p-3 text-center">
-                <ColumnFilterDropdown
-                  label="Status"
-                  options={STATUS_OPTIONS}
-                  selected={statusFilter}
-                  onChange={setStatusFilter}
-                />
+                <div className="flex justify-center">
+                  <ColumnFilterDropdown
+                    label="Status"
+                    options={STATUS_OPTIONS}
+                    selected={statusFilter}
+                    onChange={setStatusFilter}
+                  />
+                </div>
               </th>
-              <th className="p-3 font-semibold text-right">Actions</th>
+              <th className="p-3 font-semibold text-center">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -270,14 +251,21 @@ console.log(users);
         onConfirm={handleStatusConfirm}
       />
 
-      {/* User Closed Modal */}
-      <DeleteUserConfirmationModal
-        isOpen={!!deleteUserTarget}
-        userName={deleteUserTarget?.name || "User"}
-        loading={busyId === deleteUserTarget?.userId}
-        onCancel={() => setDeleteUserTarget(null)}
-        onConfirm={handleDeleteConfirm}
-      />
+      {/* Delete User Confirmation Modal */}
+      {deleteUserTarget && (
+        <DeleteConfirmationModal
+          isOpen={!!deleteUserTarget}
+          onClose={() => setDeleteUserTarget(null)}
+          itemTitle={deleteUserTarget.name}
+          itemType="User"
+          apiEndpoint={`/api/users/delete/admin?userId=${deleteUserTarget.userId}`}
+          warningMessage="All committee post assignments and active sessions for this user will also be permanently removed."
+          onSuccess={() => {
+            setDeleteUserTarget(null);
+            onChanged();
+          }}
+        />
+      )}
     </>
   );
 }

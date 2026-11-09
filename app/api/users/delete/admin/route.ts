@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyRole } from "@/lib/auth";
+import { sendAccountDeletedNotification } from "@/lib/mailer/users";
 
 export async function DELETE(req: Request) {
   // 1. Authorization Check (Only ADMIN allowed)
@@ -12,11 +13,20 @@ export async function DELETE(req: Request) {
   const adminId = auth.user?.userId as string | undefined;
 
   try {
-    // Request Body থেকে userId রিড করা
-    const body = await req.json();
-    const { userId: userIdToDelete } = body;
+    // 2. Extract userId from query params or request body
+    const { searchParams } = new URL(req.url);
+    let userIdToDelete = searchParams.get("userId");
 
-    // 2. Input Validation
+    if (!userIdToDelete) {
+      try {
+        const body = await req.json();
+        userIdToDelete = body?.userId;
+      } catch {
+        // No JSON body provided
+      }
+    }
+
+    // Input Validation
     if (!userIdToDelete) {
       return NextResponse.json(
         { success: false, message: "User ID is required." },
@@ -35,25 +45,42 @@ export async function DELETE(req: Request) {
     // 3. Verify target user exists
     const targetUser = await prisma.user.findUnique({
       where: { userId: userIdToDelete },
-      select: { userId: true, name: true },
+      select: { userId: true, name: true, email: true },
     });
 
     if (!targetUser) {
       return NextResponse.json({ success: false, message: "User not found." }, { status: 404 });
     }
 
-    // 4. Transaction Scope: Cascade Delete UserPosts then Delete User
+    // 4. Transaction Scope: Cascade Delete UserPosts, RefreshTokens then Delete User
     await prisma.$transaction(async (tx) => {
       // Step A: Delete all posts associated with this user in UserPost table
       await tx.userPost.deleteMany({
         where: { userId: userIdToDelete },
       });
 
-      // Step B: Delete the user record
+      // Step B: Invalidate any active refresh tokens
+      await tx.refreshToken.deleteMany({
+        where: { userId: userIdToDelete },
+      });
+
+      // Step C: Delete the user record
       await tx.user.delete({
         where: { userId: userIdToDelete },
       });
     });
+
+    // 5. Send account deletion notification email
+    if (targetUser.email) {
+      try {
+        await sendAccountDeletedNotification({
+          email: targetUser.email,
+          name: targetUser.name,
+        });
+      } catch (mailErr) {
+        console.error("Failed to send account deletion email:", mailErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,

@@ -64,7 +64,7 @@ export default function Button({
 
     // Destructive Actions
     danger:
-      "bg-(--text-important) hover:opacity-90 text-white shadow-xs",
+      "bg-rose-600 hover:bg-rose-700 text-white shadow-xs",
 
     // Ghost / Text Link style
     ghost:

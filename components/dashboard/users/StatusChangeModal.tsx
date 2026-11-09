@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Modal from "@/components/ui/modal/Modal";
 
 export type StatusType = "ACTIVE" | "DEACTIVATED" | "CLOSED";
 
@@ -32,8 +33,13 @@ export default function StatusChangeModal({
 
   if (!isOpen) return null;
 
+  const isSameStatus = selectedStatus === currentStatus;
+  const isSubmitDisabled = isSameStatus || loading;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSameStatus) return;
+
     setError(null);
     setLoading(true);
 
@@ -50,72 +56,70 @@ export default function StatusChangeModal({
   const isDanger = selectedStatus === "DEACTIVATED" || selectedStatus === "CLOSED";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-sm rounded-3xl bg-(--card-bg) p-6 shadow-2xl border border-(--btn-secondary-border)">
-        <div className="flex items-center justify-between border-b border-(--btn-secondary-border) pb-3">
-          <h2 className="text-base font-bold text-(--text-primary)">
-            Update Status
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1 text-(--text-secondary) hover:bg-(--stat-card-bg) hover:text-(--text-primary) transition-colors cursor-pointer"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Update Status"
+      description={userName ? `Changing account status for ${userName}` : undefined}
+      maxWidth="sm"
+      errorMessage={error}
+      isLoading={loading}
+      onSubmit={handleSubmit}
+      showFooter={true}
+      submitText={loading ? "Updating..." : "Update Status"}
+      cancelText="Cancel"
+      submitVariant={isDanger ? "danger" : "primary"}
+      isSubmitDisabled={isSubmitDisabled}
+    >
+      <div className="space-y-3.5">
+        <div>
+          <label className="block text-xs font-semibold text-(--text-primary) mb-1.5">
+            Select Status
+          </label>
+          <select
+            value={selectedStatus}
+            onChange={(e) => {
+              setSelectedStatus(e.target.value as StatusType);
+              setError(null);
+            }}
+            className="w-full rounded-md border border-(--border-color) bg-(--bg-app) p-2.5 text-xs font-medium text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
           >
-            ✕
-          </button>
-        </div>
+            <option value="ACTIVE" disabled={currentStatus === "ACTIVE"}>
+              ACTIVE {currentStatus === "ACTIVE" ? "(Current Status)" : ""}
+            </option>
+            <option value="DEACTIVATED" disabled={currentStatus === "DEACTIVATED"}>
+              DEACTIVATED {currentStatus === "DEACTIVATED" ? "(Current Status)" : ""}
+            </option>
+            <option value="CLOSED" disabled={currentStatus === "CLOSED"}>
+              CLOSED {currentStatus === "CLOSED" ? "(Current Status)" : ""}
+            </option>
+          </select>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          {error && (
-            <div className="rounded-xl border border-(--text-important)/30 bg-(--text-important)/10 p-2.5 text-xs text-(--text-important) font-medium">
-              {error}
+          {/* High-Contrast Single Border Status Explanation (No Double Border, rounded-md) */}
+          {selectedStatus === "ACTIVE" && (
+            <div className="mt-3 rounded-md border border-emerald-500/25 bg-emerald-50/70 p-3 text-xs leading-relaxed text-emerald-950 font-normal">
+              <strong className="text-emerald-800 font-bold">Active:</strong>{" "}
+              {currentStatus !== "ACTIVE"
+                ? "Re-activating will restore full account access and allow the user to sign in."
+                : "Account has full active access to club systems."}
             </div>
           )}
 
-          {userName && (
-            <p className="text-xs text-(--text-secondary)">
-              Changing status for <strong className="text-(--text-primary)">{userName}</strong>
-            </p>
+          {selectedStatus === "DEACTIVATED" && (
+            <div className="mt-3 rounded-md border border-amber-500/25 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-950 font-normal">
+              <strong className="text-amber-800 font-bold">Deactivated:</strong>{" "}
+              Temporarily blocks login access and revokes active sessions. Committee posts remain linked. Can be re-activated anytime.
+            </div>
           )}
 
-          <div>
-            <label className="block text-xs font-semibold text-(--text-primary) mb-1.5">
-              Select Status
-            </label>
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value as StatusType)}
-              className="w-full rounded-xl border border-(--btn-secondary-border) bg-(--bg-app) p-2.5 text-xs font-medium text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
-            >
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="DEACTIVATED">DEACTIVATED</option>
-              <option value="CLOSED">CLOSED</option>
-            </select>
-          </div>
-
-          <div className="flex justify-end gap-3 pt-3 border-t border-(--btn-secondary-border)">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className="rounded-xl border border-(--btn-secondary-border) bg-(--bg-app) px-4 py-2 text-xs font-semibold text-(--text-primary) hover:bg-(--stat-card-bg) transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className={`rounded-xl px-5 py-2 text-xs font-semibold shadow-xs disabled:opacity-50 transition-all cursor-pointer ${
-                isDanger
-                  ? "bg-(--text-important) text-white hover:opacity-90"
-                  : "bg-(--btn-primary-bg) text-(--btn-primary-text) hover:opacity-90"
-              }`}
-            >
-              {loading ? "Updating..." : "Update Status"}
-            </button>
-          </div>
-        </form>
+          {selectedStatus === "CLOSED" && (
+            <div className="mt-3 rounded-md border border-rose-500/25 bg-rose-50/70 p-3 text-xs leading-relaxed text-rose-950 font-normal">
+              <strong className="text-rose-800 font-bold">Closed:</strong>{" "}
+              Permanently closes account (e.g. graduated member). All active sessions are revoked immediately.
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </Modal>
   );
 }

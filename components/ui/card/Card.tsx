@@ -7,6 +7,7 @@ export interface CardProps {
   className?: string;
   hoverEffect?: boolean;
   padding?: "none" | "sm" | "md" | "lg";
+  shadow?: "none" | "2xs" | "sm" | "md" | "lg" | "xl" | "2xl";
 }
 
 export default function Card({
@@ -15,10 +16,11 @@ export default function Card({
   className = "",
   hoverEffect = true,
   padding = "md",
+  shadow = "2xs",
 }: CardProps) {
   // Base Structural Layout
   const baseClasses =
-    "group relative rounded-sm border border-(--border-color) bg-(--card-bg) overflow-hidden transition-all duration-300 shadow-2xs";
+    "group relative rounded-sm border border-(--border-color) bg-(--card-bg) overflow-hidden transition-all duration-300";
 
   // Standardized Padding Sizes
   const paddingClasses = {
@@ -28,12 +30,23 @@ export default function Card({
     lg: "p-6 sm:p-8",
   };
 
+  // Standardized Shadow Sizes
+  const shadowClasses = {
+    none: "shadow-none",
+    "2xs": "shadow-2xs",
+    sm: "shadow-sm",
+    md: "shadow-md",
+    lg: "shadow-lg",
+    xl: "shadow-xl",
+    "2xl": "shadow-2xl",
+  };
+
   // Shared Hover Interaction
   const hoverClasses = hoverEffect
     ? "hover:border-(--btn-primary-bg)/40 hover:bg-(--card-hover) hover:shadow-md hover:-translate-y-1"
     : "";
 
-  const combinedClasses = `${baseClasses} ${paddingClasses[padding]} ${hoverClasses} ${className}`;
+  const combinedClasses = `${baseClasses} ${paddingClasses[padding]} ${shadowClasses[shadow]} ${hoverClasses} ${className}`;
 
   if (href) {
     return (
