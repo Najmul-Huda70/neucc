@@ -12,6 +12,7 @@ interface ModalProps {
   description?: string;
   children: React.ReactNode;
   maxWidth?: "sm" | "md" | "lg" | "xl";
+  padding?: "none" | "sm" | "md" | "lg";
 
   // Universal Form & Action Enhancements
   errorMessage?: string | null;
@@ -31,6 +32,7 @@ export default function Modal({
   description,
   children,
   maxWidth = "md",
+  padding = "md",
   errorMessage,
   isLoading = false,
   onSubmit,
@@ -65,10 +67,15 @@ export default function Modal({
   };
 
   const modalContent = (
-    <Card hoverEffect={false} padding="lg" className="shadow-2xl border-(--border-color)">
+    <Card
+      hoverEffect={false}
+      padding={padding}
+      shadow="none"
+      className="shadow-2xl shadow-black/15 border border-(--border-color) ring-1 ring-black/5"
+    >
       
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 pb-3 border-b border-(--border-color)">
+      <div className="flex items-start justify-between gap-4 pb-3">
         <div>
           {title && (
             <h3 className="text-base sm:text-lg font-bold text-(--text-primary)">
@@ -83,21 +90,20 @@ export default function Modal({
         </div>
 
         {/* Close Button */}
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
           onClick={onClose}
           disabled={isLoading}
-          className="h-8 w-8 rounded-lg text-(--text-muted) hover:text-(--text-primary)"
+          aria-label="Close modal"
+          className="text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer disabled:opacity-50"
         >
           <X size={18} />
-        </Button>
+        </button>
       </div>
 
       {/* 🚨 Universal In-Modal Error Alert */}
       {errorMessage && (
-        <div className="mt-4 bg-(--danger-bg) border border-(--danger-border) text-(--danger-text) rounded-xl p-3.5 flex items-start gap-2.5 animate-shake">
+        <div className="mt-3 bg-(--danger-bg) border border-(--danger-border) text-(--danger-text) rounded-xl p-3 flex items-start gap-2.5 animate-shake">
           <AlertCircle size={18} className="shrink-0 text-(--text-important) mt-0.5" />
           <div className="text-xs font-semibold leading-relaxed">
             {errorMessage}
@@ -106,19 +112,20 @@ export default function Modal({
       )}
 
       {/* Body Content */}
-      <div className="py-4 text-sm text-(--text-primary)">
+      <div className="text-sm text-(--text-primary) pt-3 overflow-y-auto max-h-[calc(100vh-11rem)]">
         {children}
       </div>
 
       {/* Optional Built-in Footer (Buttons) */}
       {showFooter && (
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-(--border-color) mt-2">
+        <div className="flex items-center justify-end gap-3 pt-3 mt-3">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={onClose}
             disabled={isLoading}
+            className="rounded-md"
           >
             {cancelText}
           </Button>
@@ -129,6 +136,7 @@ export default function Modal({
             size="sm"
             disabled={isSubmitDisabled || isLoading}
             isLoading={isLoading}
+            className="rounded-md"
           >
             {submitText}
           </Button>
@@ -139,10 +147,10 @@ export default function Modal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
       {/* Backdrop Overlay */}
       <div
-        className="fixed inset-0 bg-(--overlay-bg) backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-(--overlay-bg) transition-opacity"
         onClick={!isLoading ? onClose : undefined}
       />
 

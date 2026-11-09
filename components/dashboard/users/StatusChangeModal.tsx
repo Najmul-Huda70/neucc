@@ -33,8 +33,13 @@ export default function StatusChangeModal({
 
   if (!isOpen) return null;
 
+  const isSameStatus = selectedStatus === currentStatus;
+  const isSubmitDisabled = isSameStatus || loading;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSameStatus) return;
+
     setError(null);
     setLoading(true);
 
@@ -64,43 +69,55 @@ export default function StatusChangeModal({
       submitText={loading ? "Updating..." : "Update Status"}
       cancelText="Cancel"
       submitVariant={isDanger ? "danger" : "primary"}
+      isSubmitDisabled={isSubmitDisabled}
     >
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         <div>
           <label className="block text-xs font-semibold text-(--text-primary) mb-1.5">
             Select Status
           </label>
           <select
             value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value as StatusType)}
-            className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) p-2.5 text-xs font-medium text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
+            onChange={(e) => {
+              setSelectedStatus(e.target.value as StatusType);
+              setError(null);
+            }}
+            className="w-full rounded-md border border-(--border-color) bg-(--bg-app) p-2.5 text-xs font-medium text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
           >
-            <option value="ACTIVE">ACTIVE</option>
-            <option value="DEACTIVATED">DEACTIVATED</option>
-            <option value="CLOSED">CLOSED</option>
+            <option value="ACTIVE" disabled={currentStatus === "ACTIVE"}>
+              ACTIVE {currentStatus === "ACTIVE" ? "(Current Status)" : ""}
+            </option>
+            <option value="DEACTIVATED" disabled={currentStatus === "DEACTIVATED"}>
+              DEACTIVATED {currentStatus === "DEACTIVATED" ? "(Current Status)" : ""}
+            </option>
+            <option value="CLOSED" disabled={currentStatus === "CLOSED"}>
+              CLOSED {currentStatus === "CLOSED" ? "(Current Status)" : ""}
+            </option>
           </select>
 
-          {/* Informative Status Explanations */}
-          <div className="mt-3 p-3 rounded-xl border border-(--border-color) text-[11px] leading-relaxed transition-all">
-            {selectedStatus === "ACTIVE" && (
-              <div className="text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 p-2.5 rounded-lg">
-                <strong>Active:</strong>{" "}
-                {currentStatus !== "ACTIVE"
-                  ? "Re-activating will generate a fresh secure temporary password and email it directly to the user."
-                  : "Account has full active access to club systems."}
-              </div>
-            )}
-            {selectedStatus === "DEACTIVATED" && (
-              <div className="text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 p-2.5 rounded-lg">
-                <strong>Deactivated:</strong> Temporarily blocks login access and revokes active sessions. Committee posts remain linked. Can be re-activated anytime.
-              </div>
-            )}
-            {selectedStatus === "CLOSED" && (
-              <div className="text-rose-700 dark:text-rose-300 bg-(--text-important)/10 border border-(--text-important)/20 p-2.5 rounded-lg">
-                <strong>Closed:</strong> Permanently closes account (e.g. graduated member). All active sessions are revoked immediately.
-              </div>
-            )}
-          </div>
+          {/* High-Contrast Single Border Status Explanation (No Double Border, rounded-md) */}
+          {selectedStatus === "ACTIVE" && (
+            <div className="mt-3 rounded-md border border-emerald-500/25 bg-emerald-50/70 p-3 text-xs leading-relaxed text-emerald-950 font-normal">
+              <strong className="text-emerald-800 font-bold">Active:</strong>{" "}
+              {currentStatus !== "ACTIVE"
+                ? "Re-activating will restore full account access and allow the user to sign in."
+                : "Account has full active access to club systems."}
+            </div>
+          )}
+
+          {selectedStatus === "DEACTIVATED" && (
+            <div className="mt-3 rounded-md border border-amber-500/25 bg-amber-50/70 p-3 text-xs leading-relaxed text-amber-950 font-normal">
+              <strong className="text-amber-800 font-bold">Deactivated:</strong>{" "}
+              Temporarily blocks login access and revokes active sessions. Committee posts remain linked. Can be re-activated anytime.
+            </div>
+          )}
+
+          {selectedStatus === "CLOSED" && (
+            <div className="mt-3 rounded-md border border-rose-500/25 bg-rose-50/70 p-3 text-xs leading-relaxed text-rose-950 font-normal">
+              <strong className="text-rose-800 font-bold">Closed:</strong>{" "}
+              Permanently closes account (e.g. graduated member). All active sessions are revoked immediately.
+            </div>
+          )}
         </div>
       </div>
     </Modal>

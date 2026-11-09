@@ -16,5 +16,5 @@ export { default as DeleteUserConfirmationModal } from "./DeleteUserConfirmation
 
 // Table Filters & Sub-components
 export { default as ColumnFilterDropdown } from "./ColumnFilterDropdown";
-export { default as UserRowItem, getPostTitles } from "./table/UserRowItem";
+export { default as UserRowItem, getPostTitles, UserAvatar, getUiAvatarUrl } from "./table/UserRowItem";
 export { RoleBadge, StatusBadge } from "./table/UserBadges";

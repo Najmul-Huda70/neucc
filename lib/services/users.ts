@@ -49,6 +49,7 @@ export async function getDashboardUsers() {
         userId: true,
         name: true,
         email: true,
+        image: true,
         role: true,
         session: true,
         status: true,

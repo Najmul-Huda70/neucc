@@ -17,6 +17,7 @@ html {
   --text-primary: #111111;      /* Deep black for main headings */
   --text-secondary: #288c83;    /* Brand Pine Teal for sub-titles & highlights */
   --text-muted: #737373;        /* Neutral gray for captions & dates */
+  --text-important: #e11d48;    /* Rose/Red for urgent highlights & destructive actions */
 
   /* =========================================================
      3. Buttons & Interactive Controls
@@ -57,11 +58,53 @@ html {
   --input-bg: #ffffff;
   --input-border: #d4d4cc;
   --focus-ring: rgba(40, 140, 131, 0.25);
-  --overlay-bg: rgba(17, 17, 17, 0.5);
+  --overlay-bg: rgba(17, 17, 17, 0.16);
 }
 body {
   background-color: var(--bg-app);
   color: var(--text-primary);
+}
+
+/* =========================================================
+   Custom Sleek Brand Scrollbar
+   ========================================================= */
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(40, 140, 131, 0.3) transparent;
+}
+
+*:hover {
+  scrollbar-color: var(--btn-primary-bg) transparent;
+}
+
+/* Chrome, Edge, Safari (WebKit) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(40, 140, 131, 0.28);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease-in-out;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--btn-primary-bg); /* #288c83 Pine Teal */
+}
+
+/* Utility to completely hide scrollbar when needed */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 button,
 [role="button"] {

@@ -135,10 +135,10 @@ export default function UsersTable({ users, onChanged }: UsersTableProps) {
       <div className="hidden sm:block overflow-x-auto rounded-md border border-(--btn-secondary-border) bg-(--card-bg)">
         <table className="w-full text-left text-xs table-fixed">
           <colgroup>
-            <col className="w-[32%]" />
-            <col className="w-[30%]" />
-            <col className="w-[15%]" />
-            <col className="w-[15%]" />
+            <col className="w-[35%]" />
+            <col className="w-[33%]" />
+            <col className="w-[12%]" />
+            <col className="w-[12%]" />
             <col className="w-[8%]" />
           </colgroup>
           <thead className="bg-(--stat-card-bg) text-(--text-secondary) border-b border-(--btn-secondary-border)">
@@ -153,22 +153,26 @@ export default function UsersTable({ users, onChanged }: UsersTableProps) {
               </th>
               <th className="p-3 font-semibold">Email</th>
               <th className="p-3 text-center">
-                <ColumnFilterDropdown
-                  label="Role"
-                  options={ROLE_OPTIONS}
-                  selected={roleFilter}
-                  onChange={setRoleFilter}
-                />
+                <div className="flex justify-center">
+                  <ColumnFilterDropdown
+                    label="Role"
+                    options={ROLE_OPTIONS}
+                    selected={roleFilter}
+                    onChange={setRoleFilter}
+                  />
+                </div>
               </th>
               <th className="p-3 text-center">
-                <ColumnFilterDropdown
-                  label="Status"
-                  options={STATUS_OPTIONS}
-                  selected={statusFilter}
-                  onChange={setStatusFilter}
-                />
+                <div className="flex justify-center">
+                  <ColumnFilterDropdown
+                    label="Status"
+                    options={STATUS_OPTIONS}
+                    selected={statusFilter}
+                    onChange={setStatusFilter}
+                  />
+                </div>
               </th>
-              <th className="p-3 font-semibold text-right">Actions</th>
+              <th className="p-3 font-semibold text-center">Actions</th>
             </tr>
           </thead>
           <tbody>

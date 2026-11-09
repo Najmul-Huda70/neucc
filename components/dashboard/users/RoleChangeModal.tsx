@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import Modal from "@/components/ui/modal/Modal";
 import { Role } from "@/lib/types";
 import { UserRow } from "./UsersTable";
@@ -31,7 +30,8 @@ export default function RoleChangeModal({
   onClose,
   onSubmit,
 }: RoleChangeModalProps) {
-  const [role, setRole] = useState<Role>("MEMBER");
+  const currentRole = (user?.role as Role) || "MEMBER";
+  const [role, setRole] = useState<Role>(currentRole);
   const [committees, setCommittees] = useState<CommitteeOption[]>([]);
   const [selectedCommitteeKey, setSelectedCommitteeKey] = useState(""); // Composite key: "TYPE|YEAR"
   const [postMode, setPostMode] = useState<"new" | "existing">("new");
@@ -42,7 +42,8 @@ export default function RoleChangeModal({
   useEffect(() => {
     if (!isOpen || !user) return;
 
-    setRole((user.role as Role) || "MEMBER");
+    const initialRole = (user.role as Role) || "MEMBER";
+    setRole(initialRole);
     setSelectedCommitteeKey("");
     setExistingPostTitle("");
     setNewPostTitle("");
@@ -89,12 +90,20 @@ export default function RoleChangeModal({
     (c) => c.type === selectedType && c.year === selectedYear
   );
 
+  const isCurrentRole = role === currentRole;
+  const isCommitteeIncomplete =
+    needsNewAssignment &&
+    (!selectedCommitteeKey ||
+      (postMode === "new" ? !newPostTitle.trim() : !existingPostTitle));
+
+  const isSubmitDisabled = isCurrentRole || isCommitteeIncomplete || !!loading;
+
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!user) return;
     setError(null);
 
-    if (role === user.role) {
+    if (role === currentRole) {
       return setError("Select a different role to continue.");
     }
 
@@ -160,40 +169,111 @@ export default function RoleChangeModal({
       isLoading={loading}
       onSubmit={handleSubmit}
       showFooter={true}
-      submitText={loading ? "Saving..." : "Save Role"}
       cancelText="Cancel"
+      submitText={loading ? "Saving..." : "Change Role"}
       submitVariant="primary"
+      isSubmitDisabled={isSubmitDisabled}
     >
-      <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+      <div className="space-y-3">
+        {/* Role Select */}
         <div>
           <label className="block text-xs font-semibold text-(--text-primary) mb-1.5">
-            Role
+            Select Role
           </label>
           <select
             value={role}
-            onChange={(e) => setRole(e.target.value as Role)}
-            className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) text-(--text-primary) p-2.5 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
+            onChange={(e) => {
+              setRole(e.target.value as Role);
+              setError(null);
+            }}
+            className="w-full rounded-md border border-(--border-color) bg-(--bg-app) text-(--text-primary) p-2.5 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
           >
-            <option value="MEMBER">Member</option>
-            <option value="MODERATOR">Moderator</option>
-            <option value="ADMIN">Admin</option>
+            <option value="MEMBER" disabled={currentRole === "MEMBER"}>
+              Member {currentRole === "MEMBER" ? "(Current Role)" : ""}
+            </option>
+            <option value="MODERATOR" disabled={currentRole === "MODERATOR"}>
+              Moderator {currentRole === "MODERATOR" ? "(Current Role)" : ""}
+            </option>
+            <option value="ADMIN" disabled={currentRole === "ADMIN"}>
+              Admin {currentRole === "ADMIN" ? "(Current Role)" : ""}
+            </option>
           </select>
         </div>
 
-        <AnimatePresence mode="wait">
-          {needsNewAssignment && (
-            <motion.div
-              key="post-assign"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-3 overflow-hidden rounded-xl border border-(--btn-primary-bg)/30 bg-(--badge-bg) p-3.5"
-            >
-              <p className="text-[11px] font-semibold text-(--btn-primary-bg)">
-                Required — {role === "ADMIN" ? "Admin" : "Moderator"} accounts must hold a committee post
-              </p>
+        {/* Single Border Info & Assignment Box (No Double Border) */}
+        <div className="rounded-md border border-(--border-color) bg-(--bg-app) p-3 space-y-2.5">
+          {isCurrentRole ? (
+            <div className="text-xs text-(--text-muted) leading-relaxed">
+              Currently assigned as{" "}
+              <strong className="text-(--text-primary)">{currentRole}</strong>.
+              Select a different role from the dropdown above to update access
+              permissions.
+            </div>
+          ) : role === "ADMIN" ? (
+            <div className="space-y-2">
+              <div className="text-xs leading-relaxed text-(--text-primary)">
+                <strong className="text-(--btn-primary-bg)">Admin Role:</strong>{" "}
+                Grants full administrative access to manage users, committees,
+                events, announcements, and system settings.
+              </div>
+              {hasExistingPost ? (
+                <div className="text-[11px] leading-relaxed text-emerald-800 font-medium">
+                  ✓ User already holds{" "}
+                  <strong>{userPosts.map((p) => p.title).join(", ")}</strong>,
+                  which satisfies the committee post requirement.
+                </div>
+              ) : (
+                <div className="text-[11px] leading-relaxed text-(--text-muted)">
+                  Admin accounts must hold a committee post. Please assign a
+                  committee and post below:
+                </div>
+              )}
+            </div>
+          ) : role === "MODERATOR" ? (
+            <div className="space-y-2">
+              <div className="text-xs leading-relaxed text-(--text-primary)">
+                <strong className="text-amber-800">
+                  Moderator Role:
+                </strong>{" "}
+                Grants moderation privileges to manage club events, verify
+                member activities, and publish posts.
+              </div>
+              {hasExistingPost ? (
+                <div className="text-[11px] leading-relaxed text-emerald-800 font-medium">
+                  ✓ User already holds{" "}
+                  <strong>{userPosts.map((p) => p.title).join(", ")}</strong>,
+                  which satisfies the committee post requirement.
+                </div>
+              ) : (
+                <div className="text-[11px] leading-relaxed text-(--text-muted)">
+                  Moderator accounts must hold a committee post. Please assign a
+                  committee and post below:
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="text-xs leading-relaxed text-(--text-primary)">
+                <strong className="text-(--text-primary)">Member Role:</strong>{" "}
+                Standard membership privileges for club members.
+              </div>
+              {willRemovePost ? (
+                <div className="text-[11px] leading-relaxed text-(--text-important) font-medium">
+                  Switching to Member will remove {user.name}&apos;s current post
+                  {userPosts.length > 1 ? "s" : ""}:{" "}
+                  <strong>{userPosts.map((p) => p.title).join(", ")}</strong>.
+                </div>
+              ) : (
+                <div className="text-[11px] leading-relaxed text-(--text-muted)">
+                  Account will operate with regular club member permissions.
+                </div>
+              )}
+            </div>
+          )}
 
+          {/* Committee Post Linking (Separated by divider line, no double border) */}
+          {needsNewAssignment && (
+            <div className="space-y-3 pt-2.5 border-t border-(--border-color)">
               <div>
                 <label className="block text-xs font-semibold text-(--text-primary) mb-1">
                   Committee
@@ -204,7 +284,7 @@ export default function RoleChangeModal({
                     setSelectedCommitteeKey(e.target.value);
                     setExistingPostTitle("");
                   }}
-                  className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) text-(--text-primary) p-2.5 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
+                  className="w-full rounded-md border border-(--border-color) bg-(--card-bg) text-(--text-primary) p-2 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
                 >
                   <option value="">Select a committee</option>
                   {committees.map((c) => {
@@ -218,14 +298,14 @@ export default function RoleChangeModal({
                 </select>
               </div>
 
-              <div className="flex gap-4 text-xs font-medium text-(--text-primary) pt-1">
+              <div className="flex items-center gap-4 text-xs font-medium text-(--text-primary) pt-0.5">
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="radio"
                     name="rolePostMode"
                     checked={postMode === "new"}
                     onChange={() => setPostMode("new")}
-                    className="accent-(--btn-primary-bg)"
+                    className="accent-(--btn-primary-bg) cursor-pointer"
                   />
                   Create new post
                 </label>
@@ -235,56 +315,45 @@ export default function RoleChangeModal({
                     name="rolePostMode"
                     checked={postMode === "existing"}
                     onChange={() => setPostMode("existing")}
-                    className="accent-(--btn-primary-bg)"
+                    className="accent-(--btn-primary-bg) cursor-pointer"
                   />
                   Assign existing post
                 </label>
               </div>
 
               {postMode === "new" ? (
-                <input
-                  type="text"
-                  placeholder="e.g. Vice President"
-                  value={newPostTitle}
-                  onChange={(e) => setNewPostTitle(e.target.value)}
-                  className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) text-(--text-primary) p-2.5 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden"
-                />
+                <div>
+                  <input
+                    type="text"
+                    placeholder="e.g. Vice President"
+                    value={newPostTitle}
+                    onChange={(e) => setNewPostTitle(e.target.value)}
+                    className="w-full rounded-md border border-(--border-color) bg-(--card-bg) text-(--text-primary) p-2 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden"
+                  />
+                </div>
               ) : (
-                <select
-                  value={existingPostTitle}
-                  onChange={(e) => setExistingPostTitle(e.target.value)}
-                  className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) text-(--text-primary) p-2.5 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
-                >
-                  <option value="">Select a post to reassign</option>
-                  {selectedCommittee?.posts?.map((p, idx) => {
-                    const currentUser =
-                      p.user_posts?.[0]?.user?.name || "Unassigned";
-                    return (
-                      <option key={idx} value={p.postTitle}>
-                        {p.postTitle} (currently: {currentUser})
-                      </option>
-                    );
-                  })}
-                </select>
+                <div>
+                  <select
+                    value={existingPostTitle}
+                    onChange={(e) => setExistingPostTitle(e.target.value)}
+                    className="w-full rounded-md border border-(--border-color) bg-(--card-bg) text-(--text-primary) p-2 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
+                  >
+                    <option value="">Select a post to reassign</option>
+                    {selectedCommittee?.posts?.map((p, idx) => {
+                      const currentUser =
+                        p.user_posts?.[0]?.user?.name || "Unassigned";
+                      return (
+                        <option key={idx} value={p.postTitle}>
+                          {p.postTitle} (currently: {currentUser})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
               )}
-            </motion.div>
+            </div>
           )}
-
-          {willRemovePost && (
-            <motion.div
-              key="post-remove"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden rounded-xl border border-(--text-important)/30 bg-(--text-important)/10 p-3 text-xs font-medium text-(--text-important)"
-            >
-              Switching to Member will remove {user.name}&apos;s current post
-              {userPosts.length > 1 ? "s" : ""}:{" "}
-              {userPosts.map((p) => p.title).join(", ")}.
-            </motion.div>
-          )}
-        </AnimatePresence>
+        </div>
       </div>
     </Modal>
   );
