@@ -1,36 +1,113 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NEUCC
 
-## Getting Started
+## Computer Club, Netrokona University, Bangladesh
 
-First, run the development server:
+NEUCC is the official website and management platform for the Computer Club of Netrokona University, Bangladesh. It provides a public website for students and visitors and a role-based dashboard for managing club activities.
+
+## Features
+
+### Public website
+
+- Club homepage with hero images, activities, statistics, leadership messages, executives, sponsors, and gallery
+- Public event listings and event detail pages
+- Notice board with categories and downloadable notices
+- Committee and executive member information
+- Membership registration
+- Sponsor and gallery sections
+
+### Management dashboard
+
+- Role-based access for administrators, moderators, and members
+- Event creation, editing, publishing, and sponsor management
+- Committee, post, and member assignment management
+- Notice creation, approval, PDF generation, and public visibility controls
+- Gallery, sponsor, message, profile, and system settings management
+- Audit logs, authentication session logs, and contact messages
+
+### Authentication and security
+
+- Email/password login
+- Google authentication
+- Refresh-token based sessions
+- Password reset with OTP verification
+- Login lockout and OTP attempt protection
+- Role-based authorization
+
+## Technology stack
+
+- **Next.js 16** with the App Router
+- **React 19** and TypeScript
+- **PostgreSQL** with **Prisma ORM**
+- **Tailwind CSS**
+- **JWT and session-based authentication**
+- **Cloudinary** for image uploads
+- **Nodemailer** for email and OTP delivery
+- **Zod** and React Hook Form for validation
+- **Vitest** for tests
+- **Puppeteer/Chromium** for notice PDF generation
+
+## Project structure
+
+```text
+app/
+├── (public)/          Public pages
+├── (auth)/            Login and password recovery
+├── dashboard/         Private dashboard pages
+└── api/               Backend API routes
+
+components/            Reusable UI components
+lib/                   Authentication and service-layer logic
+prisma/                Database schema and seed files
+__tests__/             Validation tests
+```
+
+## Getting started
+
+### Prerequisites
+
+- Node.js
+- PostgreSQL
+- npm, pnpm, yarn, or Bun
+
+### Installation
+
+```bash
+npm install
+```
+
+Configure the required environment variables for the database, authentication, email, storage, and application services in an environment file before starting the application.
+
+Generate the Prisma client and seed the database when required:
+
+```bash
+npm run prisma:generate
+npm run db:seed
+```
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Available scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev             # Start the development server
+npm run build           # Create a production build
+npm run start           # Start the production server
+npm run lint            # Run ESLint
+npm test                # Run Vitest tests
+npm run prisma:generate # Generate the Prisma client
+npm run db:seed         # Seed the database
+```
 
-## Learn More
+## Database
 
-To learn more about Next.js, take a look at the following resources:
+The Prisma schema is located at `prisma/schema.prisma`. It defines users, authentication logs, committees, posts, events, sponsors, galleries, messages, notices, and system settings.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## License
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This project is maintained for the Computer Club, Netrokona University, Bangladesh.
