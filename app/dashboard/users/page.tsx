@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getDashboardUsers } from "@/lib/services/users";
+import PageHeader from "@/components/dashboard/PageHeader";
+import SearchInput from "@/components/ui/SearchInput";
 import { UsersTableSkeleton, UsersClientView } from "@/components/dashboard/users";
 
 // SEO Friendly Metadata
@@ -23,7 +25,23 @@ export default async function UsersPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-8">
-      {/* SSR Content with Suspense Loading Fallback */}
+      {/* Top Header with Back Path (Dashboard / Users), Title 'Users', and SearchInput */}
+      <PageHeader
+        title="Users"
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Users" },
+        ]}
+        action={
+          <SearchInput
+            initialValue={initialSearch}
+            placeholder="Search users..."
+            paramName="search"
+          />
+        }
+      />
+
+      {/* Table Content with Suspense Loading Fallback */}
       <Suspense key={initialSearch} fallback={<UsersTableSkeleton />}>
         <AsyncUsersContent initialSearch={initialSearch} />
       </Suspense>
