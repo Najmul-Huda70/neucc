@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Modal from "@/components/ui/modal/Modal";
 import { Role } from "@/lib/types";
-import { UserRow } from "./UsersTable";
+import { UserRow } from "./table/UsersTable";
 
 export interface CommitteePost {
   postId?: string;

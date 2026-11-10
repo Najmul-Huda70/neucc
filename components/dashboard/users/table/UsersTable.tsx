@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { UserBase } from "@/lib/types";
-import ColumnFilterDropdown from "./ColumnFilterDropdown";
-import UserRowItem from "./table/UserRowItem";
+import ColumnFilterDropdown from "../ColumnFilterDropdown";
+import UserRowItem from "./UserRowItem";
 import StatusChangeModal, { StatusType } from "@/components/dashboard/users/StatusChangeModal";
-import RoleChangeModal from "./RoleChangeModal";
+import RoleChangeModal from "../RoleChangeModal";
 import DeleteConfirmationModal from "@/components/ui/modal/DeleteConfirmationModal";
 
 export interface UserRow extends UserBase {

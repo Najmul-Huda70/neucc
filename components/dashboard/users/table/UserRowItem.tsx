@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
 import { RoleBadge, StatusBadge } from "./UserBadges";
-import { UserRow } from "../UsersTable";
+import { UserRow } from "./UsersTable";
 
 export function getUiAvatarUrl(name: string): string {
   const formattedName = encodeURIComponent(name?.trim() || "User");

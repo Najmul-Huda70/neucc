@@ -2,8 +2,8 @@
 
 // Main Views & Tables
 export { default as UsersClientView } from "./UsersClientView";
-export { default as UsersTable } from "./UsersTable";
-export type { UserRow } from "./UsersTable";
+export { default as UsersTable } from "./table/UsersTable";
+export type { UserRow } from "./table/UsersTable";
 export { default as UsersTableSkeleton } from "./UsersTableSkeleton";
 
 // Modals

@@ -2,9 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import SearchInput from "@/components/ui/SearchInput";
-import PageHeader from "@/components/dashboard/PageHeader";
-import UsersTable, { UserRow } from "@/components/dashboard/users/UsersTable";
+import { UserRow, UsersTable } from "@/components/dashboard/users";
 
 interface UsersClientViewProps {
   initialUsers: UserRow[];
@@ -28,7 +26,7 @@ export default function UsersClientView({
   // Read URL query parameter for search
   const currentSearch = searchParams.get("search") ?? initialSearch;
 
-  // Re-fetch data on mutation (create, role change, status change, delete)
+  // Re-fetch data on mutation (role change, status change, delete)
   const handleRefresh = async () => {
     try {
       const res = await fetch("/api/users");
@@ -59,26 +57,5 @@ export default function UsersClientView({
     });
   }, [users, currentSearch]);
 
-  return (
-    <div className="space-y-8">
-      {/* Top Header with Back Path (Dashboard / Users), Title 'Users', and SearchInput */}
-      <PageHeader
-        title="Users"
-        breadcrumbs={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Users" },
-        ]}
-        action={
-          <SearchInput
-            initialValue={currentSearch}
-            placeholder="Search users..."
-            paramName="search"
-          />
-        }
-      />
-
-      {/* Directory Table */}
-      <UsersTable users={filteredUsers} onChanged={handleRefresh} />
-    </div>
-  );
+  return <UsersTable users={filteredUsers} onChanged={handleRefresh} />;
 }
