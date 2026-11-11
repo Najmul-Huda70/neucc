@@ -126,6 +126,7 @@ model UserPost {
   committeeId String
   committee   Committee @relation(fields: [committeeId], references: [committeeId], onDelete: Cascade)
   status      Status    @default(ACTIVE)
+  priority    Int       @default(0)
   updatedAt   DateTime  @updatedAt
   createdAt   DateTime  @default(now())
 

@@ -19,6 +19,7 @@ import {
   History,
   LogOut,
   ChevronsUpDown,
+  ChevronDown,
   Menu,
   X,
   ExternalLink,
@@ -28,11 +29,17 @@ import { SidebarProps } from "@/lib/types";
 
 type Role = "ADMIN" | "MODERATOR" | "MEMBER";
 
+type SubItem = {
+  label: string;
+  href: string;
+};
+
 type Item = {
   label: string;
   href: string;
   icon: LucideIcon;
   roles: Role[];
+  children?: SubItem[];
 };
 
 type Group = {
@@ -53,7 +60,16 @@ const NAV_GROUPS: Group[] = [
   {
     title: "People",
     items: [
-      { label: "Committees", href: "/dashboard/committees", icon: Users, roles: ["ADMIN"] },
+      {
+        label: "Committees",
+        href: "/dashboard/committees",
+        icon: Users,
+        roles: ["ADMIN"],
+        children: [
+          { label: "Executive Committee", href: "/dashboard/committees/executive" },
+          { label: "Election Committee", href: "/dashboard/committees/election" },
+        ],
+      },
       { label: "Users", href: "/dashboard/users", icon: UserCog, roles: ["ADMIN"] },
     ],
   },
@@ -101,6 +117,23 @@ export default function Sidebar({
   // User menu (profile + sign out)
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // Accordion expansion state for items with sub-options (like Committees)
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
+
+  const isItemExpanded = (href: string) => {
+    if (expandedItems[href] !== undefined) {
+      return expandedItems[href];
+    }
+    return pathname.startsWith(href);
+  };
+
+  const toggleExpand = (href: string) => {
+    setExpandedItems((prev) => ({
+      ...prev,
+      [href]: !isItemExpanded(href),
+    }));
+  };
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -253,8 +286,88 @@ export default function Sidebar({
               )}
 
               <ul className="space-y-0.5">
-                {group.items.map(({ label, href, icon: Icon }) => {
+                {group.items.map((item) => {
+                  const { label, href, icon: Icon, children } = item;
                   const active = isActive(href);
+
+                  if (children && children.length > 0) {
+                    const expanded = isItemExpanded(href);
+                    const isGroupActive = active || pathname.startsWith(href);
+
+                    return (
+                      <li key={href} className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => toggleExpand(href)}
+                          aria-expanded={expanded}
+                          className={`group relative flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--focus-ring) cursor-pointer ${
+                            isGroupActive
+                              ? "bg-(--active-tab-bg) font-bold text-(--active-tab-text)"
+                              : "font-medium text-(--text-primary) hover:bg-(--card-hover)"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {/* Active indicator */}
+                            <span
+                              aria-hidden="true"
+                              className={`absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-(--btn-primary-bg) transition-opacity ${
+                                isGroupActive ? "opacity-100" : "opacity-0"
+                              }`}
+                            />
+                            <Icon
+                              size={18}
+                              strokeWidth={isGroupActive ? 2.4 : 2}
+                              className={`shrink-0 transition-colors ${
+                                isGroupActive
+                                  ? "text-(--active-tab-text)"
+                                  : "text-(--text-muted) group-hover:text-(--text-secondary)"
+                              }`}
+                            />
+                            <span className="truncate">{label}</span>
+                          </div>
+                          <ChevronDown
+                            size={15}
+                            className={`shrink-0 text-(--text-muted) transition-transform duration-200 ${
+                              expanded ? "rotate-180" : ""
+                            }`}
+                          />
+                        </button>
+
+                        {/* Sub-items (Executive Committee & Election Committee) */}
+                        {expanded && (
+                          <ul className="ml-4 space-y-0.5 border-l border-(--border-color)/80 pl-4 py-0.5">
+                            {children.map((sub) => {
+                              const isSubActive = pathname === sub.href;
+                              return (
+                                <li key={sub.href}>
+                                  <Link
+                                    href={sub.href}
+                                    onClick={() => setIsSidebarOpen(false)}
+                                    aria-current={isSubActive ? "page" : undefined}
+                                    className={`group flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
+                                      isSubActive
+                                        ? "bg-(--btn-primary-bg)/10 font-bold text-(--btn-primary-bg)"
+                                        : "font-medium text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--card-hover)"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`h-1.5 w-1.5 shrink-0 rounded-full transition-colors ${
+                                        isSubActive
+                                          ? "bg-(--btn-primary-bg)"
+                                          : "bg-(--border-color)"
+                                      }`}
+                                    />
+                                    <span className="truncate">{sub.label}</span>
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  }
+
                   return (
                     <li key={href}>
                       <Link

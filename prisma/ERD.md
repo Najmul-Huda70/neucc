@@ -136,6 +136,7 @@ PARTNER PARTNER
 
   "user_posts" {
     Status status 
+    Int priority 
     DateTime updatedAt 
     DateTime createdAt 
     }

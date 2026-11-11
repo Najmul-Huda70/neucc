@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, X } from "lucide-react";
+import { ChevronDown, Mail, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -8,12 +8,27 @@ import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer
 import TopHeader from "./TopHeader";
 import { FacebookIcon, LinkedinIcon } from "../social-icon";
 
-const NAV_LINKS = [
+/* ─── Nav structure ─── */
+
+interface NavItem {
+  href: string;
+  label: string;
+  children?: { href: string; label: string }[];
+}
+
+const NAV_LINKS: NavItem[] = [
   { href: "/", label: "Home" },
   { href: "/events", label: "Events" },
   { href: "/notice", label: "Notice" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/committee", label: "Committees" },
+  {
+    href: "/committees",
+    label: "Committees",
+    children: [
+      { href: "/committees/executive", label: "Executive Committee" },
+      { href: "/committees/election", label: "Election Committee" },
+    ],
+  },
   { href: "/membership", label: "Membership" },
   { href: "/sponsors", label: "Sponsors" },
 ];
@@ -44,6 +59,13 @@ export default function Navbar() {
   const navRef = useRef<HTMLElement>(null);
   const [isStuck, setIsStuck] = useState(false);
   const [navHeight, setNavHeight] = useState<number | undefined>(undefined);
+
+  // Desktop dropdown open state
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const dropdownTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Mobile accordion expanded state
+  const [mobileExpanded, setMobileExpanded] = useState<string | null>(null);
 
   useEffect(() => {
     const update = () => {
@@ -93,10 +115,20 @@ export default function Navbar() {
 
   const closeMobile = () => setIsMobileMenuOpen(false);
 
+  // Desktop dropdown hover handlers
+  const handleDropdownEnter = (href: string) => {
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
+    setOpenDropdown(href);
+  };
+
+  const handleDropdownLeave = () => {
+    dropdownTimeoutRef.current = setTimeout(() => setOpenDropdown(null), 150);
+  };
+
   // Link class generators
-  const getLinkClass = (path: string) => {
-    const isActive = isActivePath(pathname, path);
-    return `relative inline-block px-4 py-1.5 font-semibold transition-colors
+  const getLinkClass = (item: NavItem) => {
+    const isActive = isActivePath(pathname, item.href);
+    return `relative inline-flex items-center gap-1 px-4 py-1.5 font-semibold transition-colors
     after:absolute after:inset-x-4 after:-bottom-1 after:h-0.5 after:origin-left after:rounded-full
     after:bg-(--btn-primary-bg) after:transition-transform after:duration-300
     ${isActive ? "text-(--btn-primary-bg) after:scale-x-100" : "text-(--text-primary) hover:text-(--btn-primary-bg) after:scale-x-0 hover:after:scale-x-100"}`;
@@ -137,11 +169,79 @@ export default function Navbar() {
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <ul className="flex items-center justify-center gap-1 py-1 text-sm">
-              {NAV_LINKS.map(({ href, label }) => (
-                <li key={href}>
-                  <Link href={href} aria-current={isActivePath(pathname, href) ? "page" : undefined} className={getLinkClass(href)}>
-                    {label}
-                  </Link>
+              {NAV_LINKS.map((item) => (
+                <li
+                  key={item.href}
+                  className="relative"
+                  onMouseEnter={item.children ? () => handleDropdownEnter(item.href) : undefined}
+                  onMouseLeave={item.children ? handleDropdownLeave : undefined}
+                >
+                  {item.children ? (
+                    /* ── Dropdown trigger (Committees) ── */
+                    <>
+                      <button
+                        type="button"
+                        aria-expanded={openDropdown === item.href}
+                        aria-haspopup="true"
+                        className={getLinkClass(item)}
+                      >
+                        {item.label}
+                        <ChevronDown
+                          size={14}
+                          className={`transition-transform duration-200 ${openDropdown === item.href ? "rotate-180" : ""}`}
+                        />
+                      </button>
+
+                      {/* Dropdown panel */}
+                      <AnimatePresence>
+                        {openDropdown === item.href && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 6 }}
+                            transition={{ duration: reduceMotion ? 0 : 0.18, ease: EASE }}
+                            className="absolute left-1/2 top-full z-50 mt-1 w-56 -translate-x-1/2 rounded-xl border border-(--border-color) bg-(--card-bg) p-1.5 shadow-lg"
+                          >
+                            {item.children.map((child) => {
+                              const isChildActive = isActivePath(pathname, child.href);
+                              return (
+                                <Link
+                                  key={child.href}
+                                  href={child.href}
+                                  onClick={() => setOpenDropdown(null)}
+                                  aria-current={isChildActive ? "page" : undefined}
+                                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                                    isChildActive
+                                      ? "bg-(--btn-primary-bg)/10 text-(--btn-primary-bg)"
+                                      : "text-(--text-primary) hover:bg-(--stat-card-bg)"
+                                  }`}
+                                >
+                                  {/* Active indicator dot */}
+                                  <span
+                                    className={`inline-block h-2 w-2 shrink-0 rounded-full transition-colors ${
+                                      isChildActive
+                                        ? "bg-(--btn-primary-bg)"
+                                        : "bg-(--border-color)"
+                                    }`}
+                                  />
+                                  {child.label}
+                                </Link>
+                              );
+                            })}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </>
+                  ) : (
+                    /* ── Normal link ── */
+                    <Link
+                      href={item.href}
+                      aria-current={isActivePath(pathname, item.href) ? "page" : undefined}
+                      className={getLinkClass(item)}
+                    >
+                      {item.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
@@ -198,24 +298,98 @@ export default function Navbar() {
               {/* Mobile Navigation Links */}
               <nav aria-label="Mobile" className="flex-1 overflow-y-auto overscroll-contain px-3 py-3">
                 <ul className="space-y-1">
-                  {NAV_LINKS.map(({ href, label }, i) => {
-                    const isActive = isActivePath(pathname, href);
+                  {NAV_LINKS.map((item, i) => {
+                    const isActive = isActivePath(pathname, item.href);
+
+                    if (item.children) {
+                      /* ── Mobile accordion for Committees ── */
+                      const isExpanded = mobileExpanded === item.href;
+                      return (
+                        <motion.li
+                          key={item.href}
+                          custom={i}
+                          variants={linkVariants}
+                          initial={reduceMotion ? "visible" : "hidden"}
+                          animate="visible"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setMobileExpanded(isExpanded ? null : item.href)}
+                            className={`flex min-h-12 w-full items-center justify-between rounded-md px-3 py-3 text-base transition-colors ${
+                              isActive
+                                ? "font-bold text-(--btn-primary-bg)"
+                                : "font-medium text-(--text-primary) hover:bg-(--stat-card-bg)"
+                            }`}
+                          >
+                            <span className={isActive ? "underline decoration-2 underline-offset-8" : ""}>
+                              {item.label}
+                            </span>
+                            <ChevronDown
+                              size={16}
+                              className={`transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+                            />
+                          </button>
+
+                          <AnimatePresence>
+                            {isExpanded && (
+                              <motion.ul
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: "auto", opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: reduceMotion ? 0 : 0.25, ease: EASE }}
+                                className="overflow-hidden pl-4"
+                              >
+                                {item.children.map((child) => {
+                                  const isChildActive = isActivePath(pathname, child.href);
+                                  return (
+                                    <li key={child.href}>
+                                      <Link
+                                        href={child.href}
+                                        onClick={closeMobile}
+                                        aria-current={isChildActive ? "page" : undefined}
+                                        className={`flex min-h-10 items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors ${
+                                          isChildActive
+                                            ? "font-bold text-(--btn-primary-bg)"
+                                            : "font-medium text-(--text-primary) hover:bg-(--stat-card-bg)"
+                                        }`}
+                                      >
+                                        {/* Active indicator dot */}
+                                        <span
+                                          className={`inline-block h-2 w-2 shrink-0 rounded-full ${
+                                            isChildActive
+                                              ? "bg-(--btn-primary-bg)"
+                                              : "bg-(--border-color)"
+                                          }`}
+                                        />
+                                        {child.label}
+                                      </Link>
+                                    </li>
+                                  );
+                                })}
+                              </motion.ul>
+                            )}
+                          </AnimatePresence>
+                        </motion.li>
+                      );
+                    }
+
+                    /* ── Normal mobile link ── */
                     return (
                       <motion.li
-                        key={href}
+                        key={item.href}
                         custom={i}
                         variants={linkVariants}
                         initial={reduceMotion ? "visible" : "hidden"}
                         animate="visible"
                       >
                         <Link
-                          href={href}
+                          href={item.href}
                           onClick={closeMobile}
                           aria-current={isActive ? "page" : undefined}
-                          className={getMobileLinkClass(href)}
+                          className={getMobileLinkClass(item.href)}
                         >
                           <span className={isActive ? "underline decoration-2 underline-offset-8" : ""}>
-                            {label}
+                            {item.label}
                           </span>
                         </Link>
                       </motion.li>

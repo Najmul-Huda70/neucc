@@ -1,25 +1,8 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
-import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
-import {
-  sendCommitteeClosedNotification,
-  sendNewAccountCredentials,
-} from "@/lib/mailer";
+import { sendCommitteeClosedNotification } from "@/lib/mailer";
 import { verifyRole } from "@/lib/auth";
 import { CommitteeType, Role, Status } from "@/lib/types";
-
-// Strong Random Password Generator
-function generateRandomPassword(length = 14): string {
-  const chars =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()";
-  let password = "";
-  const randomBytes = crypto.randomBytes(length);
-  for (let i = 0; i < length; i++) {
-    password += chars[randomBytes[i] % chars.length];
-  }
-  return password;
-}
 
 export async function POST(req: Request) {
   try {
@@ -33,61 +16,97 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-
-    const { type, year, postTitle, adminUserId, adminName, adminEmail } = body;
+    const { type, year, postTitle, adminUserId } = body;
 
     // 2. Field Validation
-    if (
-      !type ||
-      !year ||
-      !postTitle ||
-      !adminUserId ||
-      !adminName ||
-      !adminEmail
-    ) {
+    if (!type || !year || !postTitle || !adminUserId) {
       return NextResponse.json(
-        { message: "Missing required fields" },
+        { message: "Missing required fields: type, year, postTitle, and adminUserId are required." },
         { status: 400 }
       );
     }
 
-    // 🔑 Auto-generate random password and hash it
-    const plainAdminPassword = generateRandomPassword(14);
-    const hashedPassword = await bcrypt.hash(plainAdminPassword, 10);
+    const parsedYear = Number(year);
+    if (isNaN(parsedYear)) {
+      return NextResponse.json(
+        { message: "Invalid year format." },
+        { status: 400 }
+      );
+    }
+
+    // 3. Verify that the selected member already exists in the database and is ACTIVE
+    // Admins are NOT allowed to create new user accounts here; an existing active member must be selected.
+    const selectedUser = await prisma.user.findUnique({
+      where: { userId: adminUserId },
+    });
+
+    if (!selectedUser) {
+      return NextResponse.json(
+        { message: `User with ID ${adminUserId} not found. Please select an existing active member.` },
+        { status: 404 }
+      );
+    }
+
+    if (selectedUser.status !== Status.ACTIVE) {
+      return NextResponse.json(
+        { message: `Member ${selectedUser.name} (${adminUserId}) is not active.` },
+        { status: 400 }
+      );
+    }
+
+    // Check if committee already exists for this type and year
+    const existingCommittee = await prisma.committee.findUnique({
+      where: {
+        type_year: {
+          type: type as CommitteeType,
+          year: parsedYear,
+        },
+      },
+    });
+
+    if (existingCommittee) {
+      return NextResponse.json(
+        { message: `A ${type} committee for year ${parsedYear} already exists.` },
+        { status: 409 }
+      );
+    }
 
     let emailsToNotify: string[] = [];
 
-    // 3. Atomic Database Transaction
+    // 4. Atomic Database Transaction
     const transactionResult = await prisma.$transaction(async (tx) => {
-      // Step A: Find currently ACTIVE committees
+      // Step A: Find currently ACTIVE committees of this type
       const activeCommittees = await tx.committee.findMany({
-        where: { status: Status.ACTIVE },
+        where: {
+          type: type as CommitteeType,
+          status: Status.ACTIVE,
+        },
         select: { committeeId: true },
       });
 
       const activeCommitteeIds = activeCommittees.map((c) => c.committeeId);
 
       if (activeCommitteeIds.length > 0) {
-        // Step B: Update userPost status to CLOSED for active committees
+        // Step B: Update userPost status to CLOSED for previous active committees
         await tx.userPost.updateMany({
           where: { committeeId: { in: activeCommitteeIds } },
           data: { status: Status.CLOSED },
         });
 
-        // Step C: Collect active post users ID directly from DB
-        const userIdsFromUserPost = await tx.userPost.findMany({
+        // Step C: Collect previous active post users
+        const previousUserPosts = await tx.userPost.findMany({
           where: { committeeId: { in: activeCommitteeIds } },
           select: { userId: true },
         });
 
-        const usersIdToArray = Array.from(
-          new Set(userIdsFromUserPost.map((u) => u.userId))
-        );
+        const previousUserIds = Array.from(
+          new Set(previousUserPosts.map((u) => u.userId))
+        ).filter((id) => id !== adminUserId); // Do not downgrade the newly selected admin
 
-        // Step D: Collect userId and email where role ADMIN OR MODERATOR (Fixed Typo)
+        // Step D: Collect emails for notification
         const usersToDowngrade = await tx.user.findMany({
           where: {
-            userId: { in: usersIdToArray },
+            userId: { in: previousUserIds },
             role: { in: [Role.ADMIN, Role.MODERATOR] },
           },
           select: { userId: true, email: true },
@@ -97,25 +116,21 @@ export async function POST(req: Request) {
           new Set(usersToDowngrade.map((u) => u.email))
         );
 
-        const userIdsToDowngrade = Array.from(
-          new Set(usersToDowngrade.map((u) => u.userId))
-        );
-
-        // Step E: Downgrade active committee admins/moderators to MEMBER
-        if (userIdsToDowngrade.length > 0) {
+        // Step E: Downgrade previous leaders to MEMBER
+        if (usersToDowngrade.length > 0) {
           await tx.user.updateMany({
-            where: { userId: { in: userIdsToDowngrade } },
+            where: { userId: { in: usersToDowngrade.map((u) => u.userId) } },
             data: { role: Role.MEMBER },
           });
         }
 
-        // Step F: Block old posts
+        // Step F: Close previous posts
         await tx.post.updateMany({
           where: { committeeId: { in: activeCommitteeIds } },
           data: { status: Status.CLOSED },
         });
 
-        // Step G: Block old committees
+        // Step G: Close previous committees
         await tx.committee.updateMany({
           where: { committeeId: { in: activeCommitteeIds } },
           data: { status: Status.CLOSED },
@@ -126,78 +141,53 @@ export async function POST(req: Request) {
       const newCommittee = await tx.committee.create({
         data: {
           type: type as CommitteeType,
-          year: year,
+          year: parsedYear,
           status: Status.ACTIVE,
         },
       });
 
-      // Step I: Create or Update New Admin User First
-      const newAdmin = await tx.user.upsert({
+      // Step I: Promote the existing selected active member to ADMIN
+      // No new account is created.
+      const promotedAdmin = await tx.user.update({
         where: { userId: adminUserId },
-        update: {
+        data: {
           role: Role.ADMIN,
-          status: Status.ACTIVE,
-        },
-        create: {
-          userId: adminUserId,
-          name: adminName,
-          email: adminEmail,
-          password: hashedPassword,
-          role: Role.ADMIN,
-          status: Status.ACTIVE,
         },
       });
 
-      // Step J: Create New Post for New Admin
+      // Step J: Create New Post for this committee (e.g., President)
       const newPost = await tx.post.create({
         data: {
-          postTitle,
+          postTitle: postTitle.trim(),
           committeeId: newCommittee.committeeId,
           status: Status.ACTIVE,
         },
       });
 
-      // Step K: Create UserPost relation
+      // Step K: Assign the selected member to this new post
       const newUserPost = await tx.userPost.create({
         data: {
           postId: newPost.postId,
-          userId: newAdmin.userId,
+          userId: promotedAdmin.userId,
           committeeId: newCommittee.committeeId,
           status: Status.ACTIVE,
+          priority: 1,
         },
       });
 
-      return { newCommittee, newPost, newAdmin, newUserPost };
+      return { newCommittee, newPost, promotedAdmin, newUserPost };
     });
 
-    // 4. Send Emails in Background
-
-    // 📩 A. Send Committee Transition Notice to old Admins/Moderators
+    // 5. Send transition notice to previous leaders if any
     if (emailsToNotify.length > 0) {
       await sendCommitteeClosedNotification(emailsToNotify).catch((err) =>
         console.error("Failed to send committee transition emails:", err)
       );
     }
 
-    // 📩 B. Send Login Credentials to New Admin
-    // Using transactionResult.newAdmin.userId prevents TS assignment errors
-    await sendNewAccountCredentials({
-      userId: transactionResult.newAdmin.userId,
-      email: adminEmail,
-      name: adminName,
-      password: plainAdminPassword,
-      role: Role.ADMIN,
-      postTitle,
-      customSubject: "Welcome! Your Admin Credentials - NEU Computer Club",
-      customHeading: `Welcome to Executive Committee - ${year}!`,
-    }).catch((err) =>
-      console.error("Failed to send welcome credentials email:", err)
-    );
-
     return NextResponse.json(
       {
-        message:
-          "New committee created successfully. Credentials sent to the new admin email.",
+        message: `New ${type} Committee (${parsedYear}) created successfully and ${selectedUser.name} assigned as leader.`,
         data: transactionResult,
       },
       { status: 201 }
