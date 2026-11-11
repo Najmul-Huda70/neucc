@@ -13,13 +13,17 @@ export const publicCommitteeSelect = {
       postTitle: true,
       status: true,
       user_posts: {
+        orderBy: { priority: "asc" as const },
         select: {
+          priority: true,
           user: {
             select: {
+              userId: true,
               name: true,
               email: true,
               image: true,
-              signature:true
+              session: true,
+              signature: true,
             },
           },
         },

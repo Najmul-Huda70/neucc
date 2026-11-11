@@ -30,7 +30,7 @@ export default function ExecutivesSection() {
           {/* Button CTA */}
           <div className="pt-1 flex justify-center">
             <Button
-              href="/committee"
+              href="/committees/executive"
               variant="primary"
               size="sm"
               className="gap-2 group cursor-pointer"

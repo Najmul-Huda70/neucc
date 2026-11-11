@@ -14,13 +14,13 @@ async function main() {
 
   await prisma.$transaction(
     async (tx) => {
-      // 1. Seed Committees (Executive, Advisory, Alumni, etc.)
+      // 1. Seed Committees (Executive, Election, etc.)
       console.log("📌 Step 1: Seeding Committees...");
-      const { committee, postsMap } = await seedCommittee(tx); // 👈 Destructure committee and postsMap
+      const { committee, postsMap, electionCommittee, electionPostsMap } = await seedCommittee(tx);
 
       // 2. Seed User Accounts & Roles (President, Moderators, Members)
       console.log("📌 Step 2: Seeding User Accounts...");
-      await seedAccounts(tx, committee.committeeId, postsMap); // 👈 Pass postsMap as 3rd argument
+      await seedAccounts(tx, committee.committeeId, postsMap, electionCommittee.committeeId, electionPostsMap);
 
       // 3. Seed Sarok / Memorandums
       console.log("📌 Step 3: Seeding Sarok Data...");

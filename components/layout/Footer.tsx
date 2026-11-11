@@ -196,7 +196,7 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2 text-xs sm:text-sm font-medium">
               <li>
-                <Link href="/committee" className="inline-flex items-center gap-1 text-(--text-primary) hover:text-(--btn-primary-bg) transition-colors duration-200 group">
+                <Link href="/committees/executive" className="inline-flex items-center gap-1 text-(--text-primary) hover:text-(--btn-primary-bg) transition-colors duration-200 group">
                   <ChevronRight size={14} className="text-(--text-muted) group-hover:text-(--btn-primary-bg) shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
                   <span>Committees</span>
                 </Link>
