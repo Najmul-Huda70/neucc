@@ -1,7 +1,10 @@
 "use client";
+import {
+  Button,
+  Input,
+} from "@/components/ui";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
 
 interface GeneralDetailsFormProps {
   initialName: string;
@@ -61,12 +64,12 @@ export default function GeneralDetailsForm({
           <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
             Full Name
           </label>
-          <input
+          <Input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50/50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 focus:outline-none transition"
+            className="h-10 px-3.5 rounded-xl bg-slate-50/50 text-xs sm:text-sm"
           />
         </div>
 
@@ -74,34 +77,34 @@ export default function GeneralDetailsForm({
           <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
             Email Address
           </label>
-          <input
+          <Input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50/50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 focus:outline-none transition"
+            className="h-10 px-3.5 rounded-xl bg-slate-50/50 text-xs sm:text-sm"
           />
         </div>
 
         <div className="flex items-center justify-end gap-3 pt-4">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => {
               setName(initialName);
               setEmail(initialEmail);
             }}
-            className="px-4 py-2 text-xs sm:text-sm font-medium border border-slate-300 rounded-xl text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+            className="rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             Discard changes
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            disabled={saving}
-            className="flex items-center gap-2 px-5 py-2 text-xs sm:text-sm font-medium bg-teal-600 hover:bg-teal-700 text-white rounded-xl transition disabled:opacity-50 cursor-pointer shadow-xs"
+            isLoading={saving}
+            className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white shadow-xs cursor-pointer"
           >
-            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
             Save changes
-          </button>
+          </Button>
         </div>
       </div>
     </form>

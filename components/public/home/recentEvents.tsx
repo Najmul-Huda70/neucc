@@ -1,7 +1,10 @@
+import {
+  EventCard,
+  EventCardData,
+  SectionHeader,
+} from "@/components/ui";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { EventCard, EventCardData } from "@/components/ui/card";
-import SectionHeader from "@/components/ui/SectionHeader";
 
 interface RecentEventsProps {
   events: EventCardData[];

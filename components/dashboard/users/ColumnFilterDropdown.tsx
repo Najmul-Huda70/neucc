@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  Checkbox,
+} from "@/components/ui";
 
 interface FilterOption {
   label: string;
@@ -16,147 +20,153 @@ interface ColumnFilterDropdownProps {
   onChange: (values: string[]) => void;
 }
 
-const MENU_WIDTH = 160;
-const MENU_MAX_HEIGHT = 180;
-
-export default function ColumnFilterDropdown({ label, options, selected, onChange }: ColumnFilterDropdownProps) {
+export default function ColumnFilterDropdown({
+  label,
+  options,
+  selected,
+  onChange,
+}: ColumnFilterDropdownProps) {
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState({ top: 0, left: 0, openUpward: false });
-  const [mounted, setMounted] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number | null>(null);
-  const isActive = selected.length > 0;
+  const [draftSelected, setDraftSelected] = useState<string[]>(selected);
 
-  useEffect(() => setMounted(true), []);
-
-  const calculatePosition = () => {
-    if (!buttonRef.current) return;
-    const rect = buttonRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const openUpward = spaceBelow < MENU_MAX_HEIGHT && rect.top > MENU_MAX_HEIGHT;
-
-    let left = rect.left;
-    if (left + MENU_WIDTH > window.innerWidth - 8) {
-      left = window.innerWidth - MENU_WIDTH - 8;
-    }
-    if (left < 8) left = 8;
-
-    setCoords((prev) => {
-      const next = {
-        top: openUpward ? rect.top - 8 : rect.bottom + 8,
-        left,
-        openUpward,
-      };
-      // Avoid useless re-renders when nothing actually moved
-      if (prev.top === next.top && prev.left === next.left && prev.openUpward === next.openUpward) {
-        return prev;
-      }
-      return next;
-    });
-  };
-
-  // While open, keep re-measuring every frame so the menu always
-  // stays glued to the button — even if the button's own size/position
-  // shifts (e.g. the "active" dot appears, sibling columns re-render, etc.)
+  // Keep draft state in sync when selected prop updates while closed
   useEffect(() => {
     if (!open) {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      return;
+      setDraftSelected(selected);
     }
+  }, [selected, open]);
 
-    const loop = () => {
-      calculatePosition();
-      rafRef.current = requestAnimationFrame(loop);
-    };
-    rafRef.current = requestAnimationFrame(loop);
+  const isActive = selected.length > 0;
+  const isDraftActive = draftSelected.length > 0;
 
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [open]);
+  const toggleDraftValue = (value: string) => {
+    setDraftSelected((prev) =>
+      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]
+    );
+  };
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (
-        buttonRef.current && !buttonRef.current.contains(e.target as Node) &&
-        menuRef.current && !menuRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  const selectAllDraft = () => {
+    setDraftSelected(options.map((o) => o.value));
+  };
 
-  const toggleValue = (value: string) => {
-    onChange(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
+  const clearDraft = () => {
+    setDraftSelected([]);
+  };
+
+  const applyChanges = (nextValues: string[]) => {
+    // Only trigger router/URL update if values actually changed
+    const isDifferent =
+      nextValues.length !== selected.length ||
+      nextValues.some((v) => !selected.includes(v));
+
+    if (isDifferent) {
+      onChange(nextValues);
+    }
+  };
+
+  const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen) {
+      // User closed the dropdown by clicking outside or pressing Escape -> apply changes
+      applyChanges(draftSelected);
+    } else {
+      // User opened the dropdown -> initialize draft with current applied selection
+      setDraftSelected(selected);
+    }
+    setOpen(newOpen);
+  };
+
+  const handleDoneClick = () => {
+    applyChanges(draftSelected);
+    setOpen(false);
   };
 
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-1 font-semibold transition-colors ${
-          isActive ? "text-(--btn-primary-bg)" : "text-(--text-secondary)"
-        }`}
-      >
-        {label}
-        <svg viewBox="0 0 24 24" className="w-3 h-3 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <path d="M3 5h18M6 12h12M10 19h4" strokeLinecap="round" />
-        </svg>
-        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-(--btn-primary-bg) shrink-0" />}
-      </button>
-
-      {mounted && createPortal(
-        <AnimatePresence>
-          {open && (
-            <motion.div
-              ref={menuRef}
-              initial={{ opacity: 0, y: coords.openUpward ? 6 : -6, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: coords.openUpward ? 6 : -6, scale: 0.96 }}
-              transition={{ duration: 0.15 }}
-              style={{
-                position: "fixed",
-                top: coords.openUpward ? undefined : coords.top,
-                bottom: coords.openUpward ? window.innerHeight - coords.top : undefined,
-                left: coords.left,
-                width: MENU_WIDTH,
-                zIndex: 100,
-              }}
-              className="rounded-xl border border-(--btn-secondary-border) bg-(--card-bg) p-2 shadow-lg"
-            >
-              {options.map((opt) => (
-                <label
-                  key={opt.value}
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-(--text-primary) hover:bg-(--stat-card-bg) cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(opt.value)}
-                    onChange={() => toggleValue(opt.value)}
-                    className="accent-(--btn-primary-bg)"
-                  />
-                  {opt.label}
-                </label>
-              ))}
-              {isActive && (
-                <button
-                  type="button"
-                  onClick={() => onChange([])}
-                  className="mt-1 w-full rounded-lg px-2 py-1.5 text-[11px] font-semibold text-(--text-important) hover:bg-(--text-important)/10"
-                >
-                  Clear filter
-                </button>
-              )}
-            </motion.div>
+    <DropdownMenu open={open} onOpenChange={handleOpenChange}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={`flex items-center gap-1.5 font-semibold cursor-pointer select-none transition-colors outline-none ${
+            isActive
+              ? "text-(--btn-primary-bg)"
+              : "text-(--text-secondary) hover:text-(--text-primary)"
+          }`}
+          title={`Filter by ${label} (${selected.length} active)`}
+        >
+          <span>{label}</span>
+          {isActive ? (
+            <span className="flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-(--btn-primary-bg) text-white text-[10px] font-bold shadow-2xs">
+              {selected.length}
+            </span>
+          ) : (
+            <span className="text-[10px] opacity-40">▼</span>
           )}
-        </AnimatePresence>,
-        document.body
-      )}
-    </>
+        </button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent
+        align="center"
+        className="w-48 p-2 space-y-1.5 shadow-lg border border-(--border-color)"
+      >
+        {/* Header with Title and Reset */}
+        <div className="flex items-center justify-between pb-1.5 px-1 border-b border-(--border-color)/60">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-(--text-muted)">
+            Filter {label}
+          </span>
+          {isDraftActive && (
+            <button
+              type="button"
+              onClick={clearDraft}
+              className="text-[10px] font-semibold text-rose-500 hover:underline cursor-pointer"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+
+        {/* Multi-Select Options with Real Checkbox Component (Draft State) */}
+        <div className="space-y-0.5 pt-0.5">
+          {options.map((opt) => {
+            const isChecked = draftSelected.includes(opt.value);
+            return (
+              <div
+                key={opt.value}
+                onClick={(e) => {
+                  e.preventDefault();
+                  toggleDraftValue(opt.value);
+                }}
+                className={`flex items-center gap-2.5 px-2 py-1.5 rounded-md text-xs cursor-pointer select-none transition-colors ${
+                  isChecked
+                    ? "bg-(--btn-primary-bg)/10 text-(--text-primary) font-semibold"
+                    : "hover:bg-(--stat-card-bg) text-(--text-secondary) hover:text-(--text-primary)"
+                }`}
+              >
+                <div className="pointer-events-none flex items-center justify-center">
+                  <Checkbox checked={isChecked} readOnly />
+                </div>
+                <span className="flex-1 truncate">{opt.label}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Footer Quick Actions */}
+        <div className="pt-2 mt-1 border-t border-(--border-color)/60 flex items-center justify-between px-1">
+          <button
+            type="button"
+            onClick={selectAllDraft}
+            className="text-[11px] text-(--btn-primary-bg) hover:underline font-medium cursor-pointer"
+          >
+            Select all
+          </button>
+          <button
+            type="button"
+            onClick={handleDoneClick}
+            className="text-[11px] font-semibold text-(--text-primary) hover:bg-(--stat-card-bg) px-2.5 py-0.5 rounded border border-(--border-color) cursor-pointer"
+          >
+            Done
+          </button>
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

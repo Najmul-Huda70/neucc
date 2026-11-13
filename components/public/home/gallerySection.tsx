@@ -1,9 +1,11 @@
 "use client";
+import {
+  Card,
+  SectionHeader,
+} from "@/components/ui";
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import Card from "@/components/ui/card/Card";
-import SectionHeader from "@/components/ui/SectionHeader";
 
 export interface GalleryImage {
   galleryId: string;

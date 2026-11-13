@@ -1,3 +1,6 @@
+import {
+  EventCard,
+} from "@/components/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -9,7 +12,6 @@ import EventDescriptionSection from "@/components/public/events/EventDescription
 import EventAtAGlance from "@/components/public/events/EventAtAGlance";
 import EventGallerySection from "@/components/public/events/EventGallerySection";
 import { getPublicEventBySlug } from "@/lib/services/events";
-import { EventCard } from "@/components/ui/card";
 
 type Props = {
   params: Promise<{ slug: string }>;

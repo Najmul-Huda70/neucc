@@ -1,8 +1,12 @@
+import {
+  SearchInput,
+} from "@/components/ui";
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { RotateCcw } from "lucide-react";
 import { getDashboardUsers } from "@/lib/services/users";
 import PageHeader from "@/components/dashboard/PageHeader";
-import SearchInput from "@/components/ui/SearchInput";
 import { UsersTableSkeleton, UsersClientView } from "@/components/dashboard/users";
 
 // SEO Friendly Metadata
@@ -16,18 +20,125 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 type PageProps = {
-  searchParams: Promise<{ search?: string }>;
+  searchParams: Promise<{
+    search?: string;
+    role?: string;
+    status?: string;
+    sortBy?: string;
+    sortOrder?: string;
+    page?: string;
+    limit?: string;
+  }>;
 };
 
 export default async function UsersPage({ searchParams }: PageProps) {
   const resolvedParams = await searchParams;
   const initialSearch = resolvedParams.search || "";
+  const role = resolvedParams.role;
+  const status = resolvedParams.status;
+  const sortBy = (resolvedParams.sortBy as "name" | "email") || undefined;
+  const sortOrder = (resolvedParams.sortOrder as "asc" | "desc") || undefined;
+  const page = resolvedParams.page ? parseInt(resolvedParams.page, 10) : 1;
+  const limit = resolvedParams.limit ? parseInt(resolvedParams.limit, 10) : 25;
+
+  const roles = role ? role.split(",").map((r) => r.trim()).filter(Boolean) : [];
+  const statuses = status ? status.split(",").map((s) => s.trim()).filter(Boolean) : [];
+
+  const suspenseKey = `${initialSearch}-${role || ""}-${status || ""}-${sortBy || ""}-${sortOrder || ""}-${page}-${limit}`;
 
   return (
-    <div className="space-y-8">
-      {/* Top Header with Back Path (Dashboard / Users), Title 'Users', and SearchInput */}
+    <Suspense
+      key={suspenseKey}
+      fallback={
+        <div className="space-y-6">
+          <PageHeader
+            title={
+              <span className="inline-flex items-center gap-2">
+                <span>Users</span>
+                <Link
+                  href="/dashboard/users"
+                  className="p-1.5 rounded-md text-(--text-muted) hover:text-(--text-primary) hover:bg-(--stat-card-bg) transition-colors inline-flex items-center justify-center"
+                  title="Reset search, sorting, and filters"
+                  aria-label="Reset search, sorting, and filters"
+                >
+                  <RotateCcw size={16} />
+                </Link>
+              </span>
+            }
+            breadcrumbs={[
+              { label: "Dashboard", href: "/dashboard" },
+              { label: "Users" },
+            ]}
+            action={
+              <SearchInput
+                initialValue={initialSearch}
+                placeholder="Search users..."
+                paramName="search"
+              />
+            }
+          />
+          <UsersTableSkeleton />
+        </div>
+      }
+    >
+      <AsyncUsersContent
+        initialSearch={initialSearch}
+        roles={roles}
+        statuses={statuses}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        page={page}
+        limit={limit}
+      />
+    </Suspense>
+  );
+}
+
+// Asynchronous Server Component fetching users from database directly
+async function AsyncUsersContent({
+  initialSearch,
+  roles,
+  statuses,
+  sortBy,
+  sortOrder,
+  page,
+  limit,
+}: {
+  initialSearch: string;
+  roles: string[];
+  statuses: string[];
+  sortBy?: "name" | "email";
+  sortOrder?: "asc" | "desc";
+  page: number;
+  limit: number;
+}) {
+  const result = await getDashboardUsers({
+    search: initialSearch,
+    roles,
+    statuses,
+    sortBy,
+    sortOrder,
+    page,
+    pageSize: limit,
+  });
+
+  return (
+    <div className="space-y-6">
       <PageHeader
-        title="Users"
+        title={
+          <span className="inline-flex items-center gap-2">
+            <span>Users</span>
+            <span className="text-sm text-gray-400">({result.total})</span>
+            <Link
+              href="/dashboard/users"
+              className="p-1.5 rounded-md text-(--text-muted) hover:text-(--text-primary) hover:bg-(--stat-card-bg) transition-colors inline-flex items-center justify-center"
+              title="Reset search, sorting, and filters"
+              aria-label="Reset search, sorting, and filters"
+            >
+              <RotateCcw size={16} />
+            </Link>
+          </span>
+        }
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Users" },
@@ -41,26 +152,18 @@ export default async function UsersPage({ searchParams }: PageProps) {
         }
       />
 
-      {/* Table Content with Suspense Loading Fallback */}
-      <Suspense key={initialSearch} fallback={<UsersTableSkeleton />}>
-        <AsyncUsersContent initialSearch={initialSearch} />
-      </Suspense>
+      <UsersClientView
+        initialUsers={result.users}
+        totalCount={result.total}
+        pageIndex={(result.page || 1) - 1}
+        pageSize={result.pageSize || 25}
+        totalPages={result.totalPages || 1}
+        initialSearch={initialSearch}
+        initialRoles={roles}
+        initialStatuses={statuses}
+        initialSortBy={sortBy}
+        initialSortOrder={sortOrder}
+      />
     </div>
-  );
-}
-
-// Asynchronous Server Component fetching users from database directly
-async function AsyncUsersContent({
-  initialSearch,
-}: {
-  initialSearch: string;
-}) {
-  const users = await getDashboardUsers();
-
-  return (
-    <UsersClientView
-      initialUsers={users}
-      initialSearch={initialSearch}
-    />
   );
 }

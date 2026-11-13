@@ -1,10 +1,12 @@
 "use client";
+import {
+  Button,
+  SearchInput,
+} from "@/components/ui";
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 import { Plus } from "lucide-react";
-import Button from "@/components/ui/Button";
-import SearchInput from "@/components/ui/SearchInput";
 import PageHeader from "@/components/dashboard/PageHeader";
 
 const eventGroups = [

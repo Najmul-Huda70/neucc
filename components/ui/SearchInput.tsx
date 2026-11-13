@@ -1,13 +1,15 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTransition, useState, useEffect } from "react";
+import { Spinner } from "@/components/ui/spinner";
+import { Input } from "@/components/ui/input";
 
 type SearchInputProps = {
   initialValue: string;
   placeholder?: string;
-  paramName?: string; // jemon: "search", "query", etc.
+  paramName?: string;
   className?: string;
 };
 
@@ -15,27 +17,28 @@ export default function SearchInput({
   initialValue,
   placeholder = "Search...",
   paramName = "search",
-  className = "w-full sm:w-56 lg:w-72",
+  className = "w-full sm:w-64 lg:w-80",
 }: SearchInputProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [value, setValue] = useState(initialValue);
 
-  // URL-er value change hole local state update korar jonno
+  // Sync with URL when navigating or resetting
   useEffect(() => {
     setValue(initialValue);
   }, [initialValue]);
 
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const val = e.target.value;
-    setValue(val);
-
+  function executeSearch(query: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (val.trim()) {
-      params.set(paramName, val);
+    const trimmed = query.trim();
+    if (trimmed) {
+      params.set(paramName, trimmed);
     } else {
       params.delete(paramName);
+    }
+    if (params.has("page")) {
+      params.delete("page");
     }
 
     startTransition(() => {
@@ -43,27 +46,55 @@ export default function SearchInput({
     });
   }
 
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    executeSearch(value);
+  }
+
+  function handleClear() {
+    setValue("");
+    executeSearch("");
+  }
+
   return (
-    <div className={`relative ${className}`}>
-      <label className="group relative block w-full">
-        <span className="sr-only">{placeholder}</span>
-        <Search
-          size={15}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-(--text-muted) transition group-focus-within:text-(--btn-primary-bg)"
-        />
-        <input
+    <form onSubmit={handleSubmit} className={`relative ${className}`}>
+      <div className="relative flex items-center w-full">
+        <Input
           type="text"
           value={value}
-          onChange={handleChange}
+          onChange={(e) => setValue(e.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-md border border-(--border-color) bg-(--card-bg) py-2.5 pl-10 pr-8 text-xs placeholder:text-(--text-muted) outline-none transition focus:border-(--btn-primary-bg) focus:ring-4 focus:ring-(--btn-primary-bg)/10"
+          className="pr-16"
         />
-      </label>
-      {isPending && (
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-(--text-muted) animate-pulse">
-          ...
-        </span>
-      )}
-    </div>
+
+        <div className="absolute right-1.5 flex items-center gap-1">
+          {value && (
+            <button
+              type="button"
+              onClick={handleClear}
+              className="p-1 rounded-sm text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer"
+              title="Clear search"
+              aria-label="Clear search"
+            >
+              <X size={14} />
+            </button>
+          )}
+
+          <button
+            type="submit"
+            disabled={isPending}
+            className="p-1.5 rounded-md text-(--text-muted) hover:text-(--text-primary) hover:bg-(--stat-card-bg) disabled:opacity-50 transition-colors cursor-pointer"
+            title="Search"
+            aria-label="Search"
+          >
+            {isPending ? (
+              <Spinner size="xs" variant="primary" />
+            ) : (
+              <Search size={14} />
+            )}
+          </button>
+        </div>
+      </div>
+    </form>
   );
 }

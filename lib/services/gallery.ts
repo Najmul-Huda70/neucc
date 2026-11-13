@@ -113,3 +113,80 @@ export const getHeroGalleryImages = unstable_cache(
     tags: ["hero-gallery"],
   }
 );
+
+// Admin Gallery Management (All images including private)
+export async function getAdminGalleryImages() {
+  try {
+    const images = await prisma.gallery.findMany({
+      orderBy: { createdAt: "desc" },
+      select: {
+        galleryId: true,
+        imageUrl: true,
+        caption: true,
+        location: true,
+        date: true,
+        isHero: true,
+        isPublic: true,
+        eventId: true,
+        event: {
+          select: {
+            title: true,
+            slug: true,
+          },
+        },
+      },
+    });
+
+    return images.map((img) => ({
+      ...img,
+      date: img.date ? img.date.toISOString() : null,
+    }));
+  } catch (error) {
+    console.error("Error in getAdminGalleryImages:", error);
+    return [];
+  }
+}
+
+// Single Gallery Item by ID (for Edit Page)
+export async function getGalleryImageById(galleryId: string) {
+  try {
+    const img = await prisma.gallery.findUnique({
+      where: { galleryId },
+      include: {
+        event: {
+          select: {
+            eventId: true,
+            title: true,
+            slug: true,
+          },
+        },
+      },
+    });
+
+    if (!img) return null;
+
+    return {
+      ...img,
+      date: img.date ? img.date.toISOString().split("T")[0] : null,
+    };
+  } catch (error) {
+    console.error("Error in getGalleryImageById:", error);
+    return null;
+  }
+}
+
+// Events List for Gallery dropdown selection
+export async function getEventsForGallerySelect() {
+  try {
+    return await prisma.events.findMany({
+      orderBy: { createdAt: "desc" },
+      select: {
+        eventId: true,
+        title: true,
+      },
+    });
+  } catch (error) {
+    console.error("Error in getEventsForGallerySelect:", error);
+    return [];
+  }
+}

@@ -1,7 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { CommitteeType, Status } from "@/generated/prisma/enums";
 
-// 2025 Executive Committee Posts List
+// Standard Executive Committee Posts List
 export const COMMITTEE_POSTS = [
   "President",
   "Vice-President",
@@ -24,7 +24,7 @@ export const COMMITTEE_POSTS = [
   "Assistant Sports Secretary",
 ];
 
-// 2025 Election Committee Posts List
+// Standard Election Committee Posts List
 export const ELECTION_COMMITTEE_POSTS = [
   "Chief Election Commissioner",
   "Election Commissioner",
@@ -32,87 +32,154 @@ export const ELECTION_COMMITTEE_POSTS = [
   "Member, Election Commission",
 ];
 
+export const SEED_YEARS = [2023, 2024, 2025, 2026] as const;
+
+export interface CommitteeYearData {
+  year: number;
+  executiveCommitteeId: string;
+  executivePostsMap: Map<string, string>; // postTitle -> postId
+  electionCommitteeId: string;
+  electionPostsMap: Map<string, string>; // postTitle -> postId
+}
+
 export async function seedCommittee(tx: Prisma.TransactionClient) {
-  // 1. Create or ensure 2025 Executive Committee
-  const committee = await tx.committee.upsert({
-    where: {
-      type_year: {
+  const committeeDataByYear = new Map<number, CommitteeYearData>();
+
+  for (const year of SEED_YEARS) {
+    // 💡 Only 2026 Executive Committee is ACTIVE; all other committees and election committees are CLOSED
+    const isExecutiveActive = year === 2026;
+    const execStatus = isExecutiveActive ? Status.ACTIVE : Status.CLOSED;
+
+    // 1. Create or ensure Executive Committee
+    const executiveCommittee = await tx.committee.upsert({
+      where: {
+        type_year: {
+          type: CommitteeType.EXECUTIVE,
+          year,
+        },
+      },
+      update: { status: execStatus },
+      create: {
         type: CommitteeType.EXECUTIVE,
-        year: 2025,
+        year,
+        status: execStatus,
       },
-    },
-    update: { status: Status.ACTIVE },
-    create: {
-      type: CommitteeType.EXECUTIVE,
-      year: 2025,
-      status: Status.ACTIVE,
-    },
-  });
-
-  // 2. Create Posts for the Executive Committee
-  const postsMap = new Map<string, string>(); // postTitle -> postId
-
-  for (const postTitle of COMMITTEE_POSTS) {
-    const existingPost = await tx.post.findFirst({
-      where: { committeeId: committee.committeeId, postTitle },
     });
 
-    const post = existingPost
-      ? await tx.post.update({
-          where: { postId: existingPost.postId },
-          data: { status: Status.ACTIVE },
-        })
-      : await tx.post.create({
-          data: {
-            postTitle,
-            committeeId: committee.committeeId,
-            status: Status.ACTIVE,
-          },
-        });
+    // Create Posts for the Executive Committee
+    const executivePostsMap = new Map<string, string>();
+    for (const postTitle of COMMITTEE_POSTS) {
+      const existingPost = await tx.post.findFirst({
+        where: { committeeId: executiveCommittee.committeeId, postTitle },
+      });
 
-    postsMap.set(postTitle, post.postId);
-  }
+      const post = existingPost
+        ? await tx.post.update({
+            where: { postId: existingPost.postId },
+            data: { status: execStatus },
+          })
+        : await tx.post.create({
+            data: {
+              postTitle,
+              committeeId: executiveCommittee.committeeId,
+              status: execStatus,
+            },
+          });
 
-  // 3. Create or ensure 2025 Election Committee
-  const electionCommittee = await tx.committee.upsert({
-    where: {
-      type_year: {
+      executivePostsMap.set(postTitle, post.postId);
+    }
+
+    // 2. Create or ensure Election Committee (All Election Committees are CLOSED)
+    const electionCommittee = await tx.committee.upsert({
+      where: {
+        type_year: {
+          type: CommitteeType.ELECTION,
+          year,
+        },
+      },
+      update: { status: Status.CLOSED },
+      create: {
         type: CommitteeType.ELECTION,
-        year: 2025,
+        year,
+        status: Status.CLOSED,
       },
-    },
-    update: { status: Status.ACTIVE },
-    create: {
-      type: CommitteeType.ELECTION,
-      year: 2025,
-      status: Status.ACTIVE,
-    },
-  });
-
-  const electionPostsMap = new Map<string, string>();
-  for (const postTitle of ELECTION_COMMITTEE_POSTS) {
-    const existingPost = await tx.post.findFirst({
-      where: { committeeId: electionCommittee.committeeId, postTitle },
     });
 
-    const post = existingPost
-      ? await tx.post.update({
-          where: { postId: existingPost.postId },
-          data: { status: Status.ACTIVE },
-        })
-      : await tx.post.create({
-          data: {
-            postTitle,
-            committeeId: electionCommittee.committeeId,
-            status: Status.ACTIVE,
-          },
-        });
+    // Create Posts for the Election Committee (All CLOSED)
+    const electionPostsMap = new Map<string, string>();
+    for (const postTitle of ELECTION_COMMITTEE_POSTS) {
+      const existingPost = await tx.post.findFirst({
+        where: { committeeId: electionCommittee.committeeId, postTitle },
+      });
 
-    electionPostsMap.set(postTitle, post.postId);
+      const post = existingPost
+        ? await tx.post.update({
+            where: { postId: existingPost.postId },
+            data: { status: Status.CLOSED },
+          })
+        : await tx.post.create({
+            data: {
+              postTitle,
+              committeeId: electionCommittee.committeeId,
+              status: Status.CLOSED,
+            },
+          });
+
+      electionPostsMap.set(postTitle, post.postId);
+    }
+
+    committeeDataByYear.set(year, {
+      year,
+      executiveCommitteeId: executiveCommittee.committeeId,
+      executivePostsMap,
+      electionCommitteeId: electionCommittee.committeeId,
+      electionPostsMap,
+    });
+
+    console.log(
+      `✅ Seeded Executive (${executivePostsMap.size} posts, ${execStatus}) & Election (${electionPostsMap.size} posts, CLOSED) Committees for ${year}`
+    );
   }
 
-  console.log(`✅ Seeded Executive Committee 2025 with ${postsMap.size} posts`);
-  console.log(`✅ Seeded Election Committee 2025 with ${electionPostsMap.size} posts`);
+  // Double ensure all non-2026-executive committees and their posts are CLOSED
+  await tx.committee.updateMany({
+    where: {
+      NOT: {
+        type: CommitteeType.EXECUTIVE,
+        year: 2026,
+      },
+    },
+    data: { status: Status.CLOSED },
+  });
 
-  return { committee, postsMap, electionCommittee, electionPostsMap };
+  await tx.post.updateMany({
+    where: {
+      committee: {
+        NOT: {
+          type: CommitteeType.EXECUTIVE,
+          year: 2026,
+        },
+      },
+    },
+    data: { status: Status.CLOSED },
+  });
+
+  // Active 2026 committee returned for backwards compatibility
+  const activeYearData = committeeDataByYear.get(2026)!;
+
+  const committee = await tx.committee.findUniqueOrThrow({
+    where: { committeeId: activeYearData.executiveCommitteeId },
+  });
+
+  const electionCommittee = await tx.committee.findUniqueOrThrow({
+    where: { committeeId: activeYearData.electionCommitteeId },
+  });
+
+  return {
+    committee,
+    postsMap: activeYearData.executivePostsMap,
+    electionCommittee,
+    electionPostsMap: activeYearData.electionPostsMap,
+    committeeDataByYear,
+  };
 }

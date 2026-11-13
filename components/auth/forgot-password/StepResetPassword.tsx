@@ -1,4 +1,7 @@
 "use client";
+import {
+  Input,
+} from "@/components/ui";
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -236,19 +239,17 @@ export function StepResetPassword({
                 New Password
               </label>
               <div className="relative">
-                <input
+                <Input
                   id="newPassword"
                   type={showPassword ? "text" : "password"}
                   disabled={isExpired || isSubmitting || isBlocked}
                   placeholder="Enter strong new password"
                   {...register("newPassword")}
-                  className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-10 pl-3.5 pr-10 text-sm font-medium bg-(--stat-card-bg) border-(--btn-secondary-border)"
                   style={{
-                    backgroundColor: "var(--stat-card-bg)",
-                    color: "var(--text-primary)",
                     borderColor: errors.newPassword
                       ? "#ef4444"
-                      : "var(--btn-secondary-border)",
+                      : undefined,
                   }}
                 />
                 <button
@@ -282,19 +283,17 @@ export function StepResetPassword({
                 Confirm New Password
               </label>
               <div className="relative">
-                <input
+                <Input
                   id="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   disabled={isExpired || isSubmitting || isBlocked}
                   placeholder="Re-enter new password"
                   {...register("confirmPassword")}
-                  className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-10 pl-3.5 pr-10 text-sm font-medium bg-(--stat-card-bg) border-(--btn-secondary-border)"
                   style={{
-                    backgroundColor: "var(--stat-card-bg)",
-                    color: "var(--text-primary)",
                     borderColor: errors.confirmPassword
                       ? "#ef4444"
-                      : "var(--btn-secondary-border)",
+                      : undefined,
                   }}
                 />
                 <button

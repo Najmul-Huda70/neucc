@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 import { getAllMessages } from "@/lib/services/messages";
 import MessagesClient from "@/components/dashboard/messages/MessagesClient";
+import PageHeader from "@/components/dashboard/PageHeader";
 
 // Page Metadata for Dashboard SEO & Title
 export const metadata: Metadata = {
@@ -16,14 +17,22 @@ export const revalidate = 0;
 // Loading Skeleton Component for Suspense Fallback
 function MessagesSkeleton() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-pulse">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-2">
-          <div className="h-8 w-56 bg-(--stat-card-bg) rounded-lg" />
-          <div className="h-4 w-80 bg-(--stat-card-bg) rounded-md" />
-        </div>
-        <div className="h-10 w-36 bg-(--stat-card-bg) rounded-xl" />
-      </div>
+    <div className="space-y-8 animate-pulse">
+      <PageHeader
+        title={
+          <span className="inline-flex items-center gap-2">
+            <span>Messages</span>
+            <span className="h-5 w-8 rounded-full bg-(--stat-card-bg) border border-(--border-color) animate-pulse" />
+          </span>
+        }
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Messages" },
+        ]}
+        action={
+          <div className="h-9 w-32 rounded-md bg-(--stat-card-bg)" />
+        }
+      />
 
       <div className="flex flex-col items-center gap-8">
         {/* Chairman Skeleton */}
@@ -51,8 +60,10 @@ async function MessagesContent() {
 
 export default function MessagesPage() {
   return (
-    <Suspense fallback={<MessagesSkeleton />}>
-      <MessagesContent />
-    </Suspense>
+    <div className="space-y-6">
+      <Suspense fallback={<MessagesSkeleton />}>
+        <MessagesContent />
+      </Suspense>
+    </div>
   );
 }

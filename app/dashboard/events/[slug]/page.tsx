@@ -1,3 +1,6 @@
+import {
+  Button,
+} from "@/components/ui";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -9,7 +12,6 @@ import EventDescriptionSection from "@/components/public/events/EventDescription
 import EventAtAGlance from "@/components/public/events/EventAtAGlance";
 import EventGallerySection from "@/components/public/events/EventGallerySection";
 import { getDashboardEventBySlug } from "@/lib/services/events";
-import Button from "@/components/ui/Button";
 import PageHeader from "@/components/dashboard/PageHeader";
 import DeleteEventButton from "@/components/dashboard/events/DeleteEventButton";
 import { getCurrentUser } from "@/lib/auth"; 

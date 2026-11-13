@@ -1,5 +1,7 @@
+import {
+  Button,
+} from "@/components/ui";
 import type { LucideIcon } from "lucide-react";
-import Button from "@/components/ui/Button";
 
 type Tone = "default" | "success" | "warning" | "danger";
 

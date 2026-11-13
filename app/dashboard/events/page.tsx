@@ -1,8 +1,10 @@
+import {
+  EventSkeleton,
+} from "@/components/ui";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getAllEventsForDashboard } from "@/lib/services";
 import { DashboardEventFilterBar, EventGrid } from "@/components/dashboard/events";
-import { EventSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Event Management — NEUCC Dashboard",

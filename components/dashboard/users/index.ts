@@ -11,9 +11,10 @@ export { default as RoleChangeModal } from "./RoleChangeModal";
 export type { CommitteeOption, CommitteePost } from "./RoleChangeModal";
 export { default as StatusChangeModal } from "./StatusChangeModal";
 export type { StatusType } from "./StatusChangeModal";
-export { default as DeleteUserConfirmationModal } from "./DeleteUserConfirmationModal";
+export { default as BulkDeleteConfirmationModal } from "./BulkDeleteConfirmationModal";
 
 // Table Filters & Sub-components
 export { default as ColumnFilterDropdown } from "./ColumnFilterDropdown";
-export { default as UserRowItem, getPostTitles, UserAvatar, getUiAvatarUrl } from "./table/UserRowItem";
+export { default as UserRowItem, getPostTitles, UserAvatar } from "./table/UserRowItem";
 export { RoleBadge, StatusBadge } from "./table/UserBadges";
+

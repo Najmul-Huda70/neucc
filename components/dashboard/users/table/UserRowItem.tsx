@@ -1,67 +1,21 @@
 "use client";
+import {
+  Button,
+  Checkbox,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  UserAvatar,
+} from "@/components/ui";
 
-import { useState } from "react";
 import { motion } from "framer-motion";
-import { Trash2 } from "lucide-react";
+import { Trash2, MoreHorizontal, Shield, UserCheck } from "lucide-react";
 import { RoleBadge, StatusBadge } from "./UserBadges";
 import { UserRow } from "./UsersTable";
 
-export function getUiAvatarUrl(name: string): string {
-  const formattedName = encodeURIComponent(name?.trim() || "User");
-  return `https://ui-avatars.com/api/?name=${formattedName}&background=random&color=fff&size=128&bold=true`;
-}
-
-export function UserAvatar({
-  name,
-  image,
-  className = "h-9 w-9 text-xs",
-}: {
-  name: string;
-  image?: string | null;
-  id?: string;
-  className?: string;
-}) {
-  const [imgError, setImgError] = useState(false);
-  const [uiAvatarError, setUiAvatarError] = useState(false);
-
-  const initial = (name?.trim()?.charAt(0) || "U").toUpperCase();
-
-  // 1. If custom user image exists and has not failed, display it
-  if (image && !imgError) {
-    return (
-      <div className={`relative shrink-0 overflow-hidden rounded-full border border-(--border-color) bg-(--card-bg) shadow-2xs ${className}`}>
-        <img
-          src={image}
-          alt={name}
-          className="h-full w-full object-cover rounded-full"
-          onError={() => setImgError(true)}
-        />
-      </div>
-    );
-  }
-
-  // 2. If image is null/empty or failed, generate image from ui-avatars.com
-  if (!uiAvatarError) {
-    const uiAvatarUrl = getUiAvatarUrl(name);
-    return (
-      <div className={`relative shrink-0 overflow-hidden rounded-full border border-(--border-color) bg-(--card-bg) shadow-2xs ${className}`}>
-        <img
-          src={uiAvatarUrl}
-          alt={name}
-          className="h-full w-full object-cover rounded-full"
-          onError={() => setUiAvatarError(true)}
-        />
-      </div>
-    );
-  }
-
-  // 3. Fallback if ui-avatars fails (e.g. offline)
-  return (
-    <div className={`shrink-0 rounded-full border border-(--border-color) bg-(--btn-secondary-bg) text-(--text-secondary) flex items-center justify-center font-bold select-none shadow-2xs ${className}`}>
-      {initial}
-    </div>
-  );
-}
+export { UserAvatar };
 
 // Helper to extract post titles
 export function getPostTitles(u: UserRow): string | null {
@@ -90,7 +44,9 @@ export function getPostTitles(u: UserRow): string | null {
 interface UserRowItemProps {
   user: UserRow;
   isBusy: boolean;
-  viewMode: "desktop" | "mobile";
+  viewMode?: "desktop" | "mobile";
+  isSelected?: boolean;
+  onToggleSelect?: (event?: unknown) => void;
   onRoleClick: () => void;
   onStatusClick: () => void;
   onDeleteClick: () => void;
@@ -99,68 +55,13 @@ interface UserRowItemProps {
 export default function UserRowItem({
   user,
   isBusy,
-  viewMode,
+  isSelected = false,
+  onToggleSelect,
   onRoleClick,
   onStatusClick,
   onDeleteClick,
 }: UserRowItemProps) {
   const postTitles = getPostTitles(user);
-  if (viewMode === "desktop") {
-    return (
-      <motion.tr
-        layout
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.2 }}
-        className="border-t border-(--btn-secondary-border) text-(--text-primary)"
-      >
-        <td className="p-3">
-          <div className="flex items-center gap-3">
-            <UserAvatar name={user.name} image={user.image} id={user.userId} />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-semibold text-(--text-primary)">{user.name}</span>
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-(--stat-card-bg) text-(--text-secondary) border border-(--btn-secondary-border)">
-                  {user.userId}
-                </span>
-              </div>
-              {postTitles ? (
-                <div className="text-[10px] font-normal text-(--text-secondary)">{postTitles}</div>
-              ) : user.session ? (
-                <div className="text-[10px] font-normal text-(--text-secondary)">Session: {user.session}</div>
-              ) : null}
-            </div>
-          </div>
-        </td>
-        <td className="p-3 text-(--text-secondary)">{user.email}</td>
-        <td className="p-3 text-center">
-          <div className="flex justify-center">
-            <RoleBadge role={user.role} onClick={onRoleClick} />
-          </div>
-        </td>
-        <td className="p-3 text-center">
-          <div className="flex justify-center">
-            <StatusBadge status={user.status} onClick={onStatusClick} />
-          </div>
-        </td>
-        <td className="p-3 text-center">
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={onDeleteClick}
-              disabled={isBusy}
-              title="Delete User"
-              aria-label="Delete User"
-              className="hover:text-(--text-important) cursor-pointer"
-            >
-              <Trash2 size={15} />
-            </button>
-          </div>
-        </td>
-      </motion.tr>
-    );
-  }
 
   return (
     <motion.div
@@ -169,19 +70,54 @@ export default function UserRowItem({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.2 }}
-      className="relative rounded-md border border-(--btn-secondary-border) bg-(--card-bg) p-4 space-y-3"
+      className={`relative rounded-md border p-4 space-y-3 transition-colors ${
+        isSelected
+          ? "border-(--btn-primary-bg) bg-(--btn-primary-bg)/5"
+          : "border-(--btn-secondary-border) bg-(--card-bg)"
+      }`}
     >
-      {/* Delete action at top-right */}
-      <button
-        type="button"
-        onClick={onDeleteClick}
-        disabled={isBusy}
-        title="Delete User"
-        aria-label="Delete User"
-        className="absolute top-3 right-3 p-1.5 rounded-md text-(--text-important) hover:bg-(--text-important)/10 transition-colors disabled:opacity-50 cursor-pointer inline-flex items-center justify-center"
-      >
-        <Trash2 size={15} />
-      </button>
+      {/* Top Bar: Checkbox at top-left, Actions at top-right */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center">
+          <Checkbox
+            checked={isSelected}
+            onChange={onToggleSelect}
+            aria-label={`Select ${user.name}`}
+          />
+        </div>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 cursor-pointer"
+              disabled={isBusy}
+            >
+              <MoreHorizontal className="h-4 w-4" />
+              <span className="sr-only">Actions</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-36">
+            <DropdownMenuItem onClick={onRoleClick} className="cursor-pointer">
+              <Shield className="mr-2 h-4 w-4 text-(--text-secondary)" />
+              Change Role
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onStatusClick} className="cursor-pointer">
+              <UserCheck className="mr-2 h-4 w-4 text-(--text-secondary)" />
+              Change Status
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={onDeleteClick}
+              className="text-rose-600 focus:text-rose-600 cursor-pointer"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              Delete User
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
       {/* Profile Section (Center-aligned) */}
       <div className="flex flex-col items-center text-center space-y-2">
@@ -224,9 +160,10 @@ export default function UserRowItem({
       </div>
 
       {/* Role and Status at the bottom (No footer divider) */}
-      <div className="flex items-center justify-center gap-2 pt-1">
-        <RoleBadge role={user.role} onClick={onRoleClick} />
-        <StatusBadge status={user.status} onClick={onStatusClick} />
+      <div className="flex items-center justify-center gap-3 pt-1">
+        <RoleBadge role={user.role} />
+        <span className="text-(--text-muted)/40 text-xs">•</span>
+        <StatusBadge status={user.status} />
       </div>
     </motion.div>
   );

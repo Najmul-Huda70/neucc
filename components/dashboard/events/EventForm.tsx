@@ -1,13 +1,15 @@
 "use client";
+import {
+  Button,
+  Separator,
+} from "@/components/ui";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { type Area } from "react-easy-crop";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, AnimatePresence } from "framer-motion"; // 👈 Framer Motion import করা হলো
-import Button from "@/components/ui/Button";
 import { getCroppedImg } from "@/lib/cropImage";
 import { EventFormData, eventFormSchema } from "@/lib/validationSchema/eventForm";
 import EventBasicInfo from "./form/EventBasicInfo";
@@ -257,11 +259,14 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
             register={register}
             errors={errors}
             watch={watch}
+            setValue={setValue}
             event={event}
             activeCommittee={activeCommittee}
             committeeLabel={committeeLabel}
           />
         </motion.div>
+
+        <Separator className="my-6" />
 
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -276,6 +281,8 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
             onRemoveBanner={handleRemoveBanner}
           />
         </motion.div>
+
+        <Separator className="my-6" />
 
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -292,6 +299,8 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
           />
         </motion.div>
 
+        <Separator className="my-6" />
+
         {/* Action Bar */}
         <motion.div 
           initial={{ opacity: 0 }}
@@ -303,16 +312,7 @@ export default function EventForm({ event, activeCommittee }: EventFormProps) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" isLoading={loading}>
-            {loading ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-                Saving...
-              </>
-            ) : event ? (
-              "Save Changes"
-            ) : (
-              "Create Event"
-            )}
+            {loading ? "Saving..." : event ? "Save Changes" : "Create Event"}
           </Button>
         </motion.div>
       </form>

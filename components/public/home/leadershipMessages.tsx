@@ -1,6 +1,9 @@
+import {
+  MessageCard,
+  MessageItem,
+  SectionHeader,
+} from "@/components/ui";
 import React from "react";
-import { MessageCard, MessageItem } from "@/components/ui/card";
-import SectionHeader from "@/components/ui/SectionHeader";
 
 interface LeadershipMessagesProps {
   messages: MessageItem[];

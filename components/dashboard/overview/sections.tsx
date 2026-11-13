@@ -1,3 +1,6 @@
+import {
+  Button,
+} from "@/components/ui";
 import Link from "next/link";
 import {
   Users,
@@ -12,7 +15,6 @@ import {
   AlertTriangle,
   ChevronRight,
 } from "lucide-react";
-import Button from "@/components/ui/Button";
 import {
   getPeopleStats,
   getContentStats,

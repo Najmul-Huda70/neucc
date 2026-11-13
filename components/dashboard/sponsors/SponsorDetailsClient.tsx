@@ -2,7 +2,31 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Edit2, Trash2, Globe, Mail, Phone, MessageSquare, Building2 } from "lucide-react";
+import {
+  Search,
+  Plus,
+  Edit2,
+  Trash2,
+  Globe,
+  Mail,
+  Phone,
+  MessageSquare,
+  Building2,
+  MoreHorizontal,
+} from "lucide-react";
+import {
+  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Empty,
+  EmptyDescription,
+  EmptyTitle,
+} from "@/components/ui";
+import PageHeader from "@/components/dashboard/PageHeader";
 import EditEventSponsorModal from "./EditEventSponsorModal";
 import DeleteEventSponsorModal from "./DeleteEventSponsorModal";
 import EditCompanyModal from "./EditCompanyModal";
@@ -123,6 +147,15 @@ export default function SponsorDetailsClient({ initialSponsor }: { initialSponso
 
   return (
     <div className="space-y-6">
+      <PageHeader
+        title={sponsor.name}
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Sponsors", href: "/dashboard/sponsors" },
+          { label: sponsor.name },
+        ]}
+      />
+
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-(--card-bg) border border-(--border-color) p-6 rounded-2xl shadow-xs">
         <div className="flex items-center gap-4">
@@ -198,9 +231,12 @@ export default function SponsorDetailsClient({ initialSponsor }: { initialSponso
           </button>
         </div>
       ) : filteredEventSponsors.length === 0 ? (
-        <div className="p-8 text-center text-xs text-(--text-muted)">
-          No events match your search query &quot;{searchQuery}&quot;.
-        </div>
+        <Empty className="p-8">
+          <EmptyTitle>No Events Found</EmptyTitle>
+          <EmptyDescription>
+            No events match your search query &quot;{searchQuery}&quot;.
+          </EmptyDescription>
+        </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {filteredEventSponsors.map((es) => (
@@ -209,28 +245,47 @@ export default function SponsorDetailsClient({ initialSponsor }: { initialSponso
                 <div className="space-y-1.5">
                   <h3 className="text-sm font-bold text-(--text-primary)">{es.event.title}</h3>
                   {es.tier && (
-                    <span className="inline-block rounded-lg bg-(--stat-card-bg) border border-(--border-color) px-2.5 py-0.5 text-[10px] font-bold text-(--text-primary) tracking-wide">
+                    <Badge variant="outline" className="text-[10px] font-bold tracking-wide">
                       {es.tier.replace("_", " ")}
-                    </span>
+                    </Badge>
                   )}
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setSelectedEditEventSponsor(es)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-(--border-color) px-3 py-1 text-xs font-semibold text-(--text-primary) hover:bg-(--stat-card-bg) transition"
-                  >
-                    <Edit2 size={12} />
-                    <span>Edit</span>
-                  </button>
-
-                  <button
-                    onClick={() => setSelectedDeleteEventSponsor({ id: es.id, title: es.event.title })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 px-3 py-1 text-xs font-semibold text-red-500 hover:bg-red-500/10 transition"
-                  >
-                    <Trash2 size={12} />
-                    <span>Delete</span>
-                  </button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 cursor-pointer"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">Actions</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-36">
+                      <DropdownMenuItem
+                        onClick={() => setSelectedEditEventSponsor(es)}
+                        className="cursor-pointer"
+                      >
+                        <Edit2 className="mr-2 h-4 w-4 text-(--text-secondary)" />
+                        Edit
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() =>
+                          setSelectedDeleteEventSponsor({
+                            id: es.id,
+                            title: es.event.title,
+                          })
+                        }
+                        className="text-rose-600 focus:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
 

@@ -4,7 +4,7 @@ const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-eval' 'unsafe-inline';
   style-src 'self' 'unsafe-inline';
-  img-src 'self' blob: data: https://images.unsplash.com https://i.ibb.co https://res.cloudinary.com https://ui-avatars.com;
+  img-src 'self' blob: data: https://images.unsplash.com https://i.ibb.co https://res.cloudinary.com;
   font-src 'self' data:;
   connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com;
   frame-src 'self' https://accounts.google.com;
@@ -52,15 +52,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "i.ibb.co",
-      },
-      {
-        protocol: "https",
         hostname: "res.cloudinary.com",
-      },
-      {
-        protocol: "https",
-        hostname: "ui-avatars.com",
       },
     ],
   },

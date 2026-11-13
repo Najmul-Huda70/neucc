@@ -1,4 +1,24 @@
 "use client";
+import {
+  Badge,
+  Button,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui";
 
 import { useEffect, useState, useCallback } from "react";
 import PageHeader from "@/components/dashboard/PageHeader";
@@ -195,7 +215,16 @@ export default function LogsDashboardPage() {
       <Toaster position="bottom-right" reverseOrder={false} />
 
       <PageHeader
-        title="Security & Activity Logs"
+        title={
+          <span className="inline-flex items-center gap-2">
+            <span>Security & Activity Logs</span>
+            {tab === "sessions" && sessions.length > 0 && (
+              <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs sm:text-sm font-semibold rounded-full bg-(--stat-card-bg) text-(--text-secondary) border border-(--border-color) shadow-2xs">
+                {sessions.length}
+              </span>
+            )}
+          </span>
+        }
         breadcrumbs={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Logs" },
@@ -203,34 +232,40 @@ export default function LogsDashboardPage() {
         action={
           tab === "sessions" ? (
             <div className="flex items-center gap-2">
-              <button
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={fetchSessions}
                 disabled={loadingSessions}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-sm border border-(--border-color) hover:bg-(--stat-card-bg) transition-colors cursor-pointer disabled:opacity-50"
+                className="gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingSessions ? "animate-spin" : ""}`} />
-                Refresh
-              </button>
+                <span>Refresh</span>
+              </Button>
               {otherSessionsCount > 0 && (
-                <button
+                <Button
+                  variant="destructive"
+                  size="sm"
                   onClick={handleRevokeAllOthers}
                   disabled={revokingAll}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-sm bg-red-600/10 border border-red-600/20 text-red-500 hover:bg-red-600/20 transition-colors cursor-pointer disabled:opacity-50"
+                  className="gap-1.5"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  {revokingAll ? "Revoking..." : `Sign Out Other Devices (${otherSessionsCount})`}
-                </button>
+                  <span>{revokingAll ? "Revoking..." : `Sign Out Other Devices (${otherSessionsCount})`}</span>
+                </Button>
               )}
             </div>
           ) : (
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               onClick={fetchLogs}
               disabled={loadingLogs}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-sm border border-(--border-color) hover:bg-(--stat-card-bg) transition-colors cursor-pointer disabled:opacity-50"
+              className="gap-1.5"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingLogs ? "animate-spin" : ""}`} />
-              Refresh
-            </button>
+              <span>Refresh</span>
+            </Button>
           )
         }
       >
@@ -349,16 +384,17 @@ export default function LogsDashboardPage() {
             <div className="flex items-center gap-2">
               <Filter className="w-3.5 h-3.5 text-(--text-secondary)" />
               <span className="text-xs font-semibold text-(--text-secondary)">Filter Action:</span>
-              <select
-                value={actionFilter}
-                onChange={(e) => setActionFilter(e.target.value)}
-                className="text-xs bg-(--bg-app) border border-(--border-color) rounded-sm px-2.5 py-1.5 font-medium outline-none focus:ring-1 focus:ring-teal-500 cursor-pointer text-(--text-primary)"
-              >
-                <option value="ALL">All Actions</option>
-                <option value="LOGIN">Login</option>
-                <option value="LOGOUT">Logout</option>
-                <option value="PASSWORD_RESET">Password Reset</option>
-              </select>
+              <Select value={actionFilter} onValueChange={(val) => setActionFilter(val)}>
+                <SelectTrigger className="w-40 h-8 text-xs">
+                  <SelectValue placeholder="All Actions" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All Actions</SelectItem>
+                  <SelectItem value="LOGIN">Login</SelectItem>
+                  <SelectItem value="LOGOUT">Logout</SelectItem>
+                  <SelectItem value="PASSWORD_RESET">Password Reset</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {canViewAll && (
@@ -381,66 +417,73 @@ export default function LogsDashboardPage() {
               ))}
             </div>
           ) : logs.length === 0 ? (
-            <div className="p-12 text-center border border-(--border-color) rounded-sm bg-(--card-bg)">
-              <Shield className="w-8 h-8 mx-auto text-(--text-secondary) opacity-40 mb-2" />
-              <p className="text-sm font-semibold text-(--text-primary)">No Activity Logs Recorded</p>
-              <p className="text-xs text-(--text-secondary) mt-1">Authentication events will appear here as they occur.</p>
-            </div>
+            <Empty className="p-12 text-center border border-(--border-color) rounded-sm bg-(--card-bg)">
+              <EmptyMedia variant="icon">
+                <Shield className="w-8 h-8 mx-auto text-(--text-secondary) opacity-40" />
+              </EmptyMedia>
+              <EmptyHeader>
+                <EmptyTitle>No Activity Logs Recorded</EmptyTitle>
+                <EmptyDescription>
+                  Authentication events will appear here as they occur.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="border border-(--border-color) rounded-sm overflow-hidden bg-(--card-bg)">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-(--stat-card-bg) text-(--text-secondary) uppercase text-[10px] tracking-wider border-b border-(--border-color)">
-                    <tr>
-                      <th className="py-3 px-4">Event</th>
-                      {scopeAll && <th className="py-3 px-4">User</th>}
-                      <th className="py-3 px-4">Device / Browser</th>
-                      <th className="py-3 px-4">IP Address</th>
-                      <th className="py-3 px-4 text-right">Date & Time</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-(--border-color)">
+                <Table className="w-full text-left text-xs">
+                  <TableHeader className="bg-(--stat-card-bg) text-(--text-secondary) uppercase text-[10px] tracking-wider border-b border-(--border-color)">
+                    <TableRow className="border-b border-(--border-color) hover:bg-transparent">
+                      <TableHead className="py-3 px-4">Event</TableHead>
+                      {scopeAll && <TableHead className="py-3 px-4">User</TableHead>}
+                      <TableHead className="py-3 px-4">Device / Browser</TableHead>
+                      <TableHead className="py-3 px-4">IP Address</TableHead>
+                      <TableHead className="py-3 px-4 text-right">Date & Time</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-(--border-color)">
                     {logs.map((log) => {
                       const { browser, os } = parseDeviceInfo(log.userAgent);
                       return (
-                        <tr key={log.id} className="hover:bg-(--stat-card-bg)/50 transition-colors">
-                          <td className="py-3 px-4">
-                            <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                        <TableRow key={log.id} className="hover:bg-(--stat-card-bg)/50 transition-colors border-b border-(--border-color)">
+                          <TableCell className="py-3 px-4">
+                            <Badge
+                              variant={
                                 log.action === "LOGIN"
-                                  ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
+                                  ? "success"
                                   : log.action === "LOGOUT"
-                                  ? "bg-slate-500/10 text-slate-500 border border-slate-500/20"
-                                  : "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                              }`}
+                                  ? "secondary"
+                                  : "warning"
+                              }
+                              className="gap-1.5"
                             >
                               {log.action === "LOGIN" && <ShieldCheck className="w-3 h-3" />}
                               {log.action === "LOGOUT" && <LogOut className="w-3 h-3" />}
                               {log.action === "PASSWORD_RESET" && <KeyRound className="w-3 h-3" />}
                               {log.action}
-                            </span>
-                          </td>
+                            </Badge>
+                          </TableCell>
 
                           {scopeAll && (
-                            <td className="py-3 px-4">
+                            <TableCell className="py-3 px-4">
                               <div className="font-semibold text-(--text-primary)">
                                 {log.user?.name || log.userId}
                               </div>
                               <div className="text-[11px] text-(--text-secondary)">
                                 {log.user?.email}
                               </div>
-                            </td>
+                            </TableCell>
                           )}
 
-                          <td className="py-3 px-4 text-(--text-primary) font-medium">
+                          <TableCell className="py-3 px-4 text-(--text-primary) font-medium">
                             {browser} on {os}
-                          </td>
+                          </TableCell>
 
-                          <td className="py-3 px-4 font-mono text-(--text-secondary)">
+                          <TableCell className="py-3 px-4 font-mono text-(--text-secondary)">
                             {log.ip || "—"}
-                          </td>
+                          </TableCell>
 
-                          <td className="py-3 px-4 text-right text-(--text-secondary) font-medium">
+                          <TableCell className="py-3 px-4 text-right text-(--text-secondary) font-medium">
                             {new Date(log.createdAt).toLocaleString("en-US", {
                               month: "short",
                               day: "numeric",
@@ -449,12 +492,12 @@ export default function LogsDashboardPage() {
                               minute: "2-digit",
                               second: "2-digit",
                             })}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             </div>
           )}

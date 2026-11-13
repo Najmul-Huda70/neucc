@@ -1,7 +1,11 @@
 "use client";
+import {
+  Button,
+  UserAvatar,
+} from "@/components/ui";
 
 import { useState, useRef, ReactNode } from "react";
-import { UploadCloud, Loader2, Crop } from "lucide-react";
+import { UploadCloud, Crop } from "lucide-react";
 import Cropper, { type Area } from "react-easy-crop";
 import { removeBackground } from "@imgly/background-removal"; // লাইব্রেরি ইমপোর্ট
 
@@ -204,11 +208,19 @@ export default function ImageCropTab({
           >
             {currentImage ? (
               <div className="mb-3">
-                <img
-                  src={currentImage}
-                  alt={title}
-                  className={aspect === 1 ? "w-20 h-20 rounded-full object-cover border-2 border-teal-600 shadow-xs" : "h-16 w-48 object-contain border border-slate-200 rounded-lg bg-white shadow-2xs"}
-                />
+                {aspect === 1 ? (
+                  <UserAvatar
+                    image={currentImage}
+                    name={title}
+                    className="w-20 h-20 border-2 border-teal-600 shadow-xs"
+                  />
+                ) : (
+                  <img
+                    src={currentImage}
+                    alt={title}
+                    className="h-16 w-48 object-contain border border-slate-200 rounded-lg bg-white shadow-2xs"
+                  />
+                )}
               </div>
             ) : (
               <UploadCloud className="w-10 h-10 text-slate-400 mb-2" />
@@ -217,13 +229,14 @@ export default function ImageCropTab({
             <p className="text-xs sm:text-sm text-slate-600 font-medium">Drag/upload {title.toLowerCase()}</p>
             <p className="text-[11px] text-slate-400 mt-1">PNG, JPG up to {maxSizeMB}MB</p>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => fileInputRef.current?.click()}
-              className="mt-4 px-4 py-2 border border-slate-300 rounded-xl text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer shadow-2xs"
+              className="mt-4 rounded-xl border-slate-300 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer shadow-2xs"
             >
               Upload
-            </button>
+            </Button>
 
             <input
               type="file"
@@ -237,25 +250,26 @@ export default function ImageCropTab({
 
         <div className="flex items-center justify-end gap-3 pt-2">
           {isCropping && (
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={handleDiscard}
               disabled={uploading}
-              className="px-4 py-2 text-xs sm:text-sm font-medium border border-slate-300 rounded-xl text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              className="rounded-xl border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               Discard
-            </button>
+            </Button>
           )}
 
-          <button
+          <Button
             type="button"
             onClick={handleSave}
             disabled={(!selectedFile && !isCropping) || uploading}
-            className="flex items-center gap-2 px-5 py-2 text-xs sm:text-sm font-medium bg-teal-600 hover:bg-teal-700 text-white rounded-xl transition disabled:opacity-40 cursor-pointer shadow-xs"
+            isLoading={uploading}
+            className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white shadow-xs cursor-pointer"
           >
-            {uploading && <Loader2 className="w-4 h-4 animate-spin" />}
             Save changes
-          </button>
+          </Button>
         </div>
       </div>
     </div>

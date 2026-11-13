@@ -1,7 +1,16 @@
 "use client";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EventCard,
+  EventCardData,
+} from "@/components/ui";
 
 import { motion } from "framer-motion";
-import EventCard, { EventCardData } from "@/components/ui/card/EventCard";
+import { CalendarDays } from "lucide-react";
 
 const eventGroups = [
   { value: "WORKSHOP", label: "Workshop", types: ["WORKSHOP"] },
@@ -19,12 +28,17 @@ type EventGridProps = {
 export default function EventGrid({ events }: EventGridProps) {
   if (!events || events.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-(--btn-secondary-border) bg-(--card-bg) px-6 py-20 text-center">
-        <h2 className="font-bold text-base text-(--text-primary)">No events found</h2>
-        <p className="mt-2 text-sm text-(--text-muted)">
-          No events available under this category or search query.
-        </p>
-      </div>
+      <Empty className="my-8">
+        <EmptyMedia>
+          <CalendarDays className="h-6 w-6" />
+        </EmptyMedia>
+        <EmptyHeader>
+          <EmptyTitle>No events found</EmptyTitle>
+          <EmptyDescription>
+            No events available under this category or search query.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 

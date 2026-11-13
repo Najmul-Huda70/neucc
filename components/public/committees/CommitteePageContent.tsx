@@ -1,9 +1,15 @@
 "use client";
+import {
+  Button,
+  Empty,
+  EmptyDescription,
+  EmptyMedia,
+  EmptyTitle,
+  MemberCard,
+} from "@/components/ui";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import Button from "@/components/ui/Button";
-import MemberCard from "@/components/public/MemberCard";
+import { ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { getPublicCommittees } from "@/lib/services/committees";
 import { Post } from "@/lib/types";
 
@@ -138,14 +144,16 @@ export default function CommitteePageContent({
 
       {/* 3. Member Cards Grid (Matching Wireframe: 4 cols on lg, 3 cols on md, 2 cols on sm, 1 col on xs) */}
       {!currentCommittee || sortedPosts.length === 0 ? (
-        <div className="text-center p-16 border border-dashed border-(--border-color) rounded-3xl bg-(--card-bg) my-8">
-          <h3 className="text-base font-bold text-(--text-primary)">
-            No Committee Data Found
-          </h3>
-          <p className="text-xs text-(--text-muted) mt-1.5">
-            There are no members configured for {title} {activeYear ? `(${activeYear})` : ""}.
-          </p>
-        </div>
+        <Empty className="my-8 py-16 border border-dashed border-(--border-color) rounded-3xl bg-(--card-bg)">
+          <EmptyMedia variant="icon">
+            <Users className="h-6 w-6 text-(--text-muted)" />
+          </EmptyMedia>
+          <EmptyTitle>No Committee Data Found</EmptyTitle>
+          <EmptyDescription>
+            There are no members configured for {title}{" "}
+            {activeYear ? `(${activeYear})` : ""}.
+          </EmptyDescription>
+        </Empty>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 pt-4">
           {sortedPosts.map((post) => (

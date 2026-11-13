@@ -1,11 +1,13 @@
 "use client";
+import {
+  ActionLink,
+  SectionHeader,
+  TitleDescription,
+} from "@/components/ui";
 
 import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { Mic, Trophy, Users, Wrench, type LucideIcon } from "lucide-react";
-import SectionHeader from "@/components/ui/SectionHeader";
-import TitleDescription from "@/components/ui/TitleDescription";
-import ActionLink from "@/components/ui/ActionLink";
 
 export type ActivityType = "WORKSHOP" | "SEMINAR" | "CONTEST" | "CONFERENCE";
 

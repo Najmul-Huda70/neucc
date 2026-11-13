@@ -1,4 +1,6 @@
-import NotFoundCard from "@/components/ui/NotFoundCard";
+import {
+  NotFoundCard,
+} from "@/components/ui";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {

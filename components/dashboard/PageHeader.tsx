@@ -1,4 +1,7 @@
 "use client";
+import {
+  Separator,
+} from "@/components/ui";
 
 import React from "react";
 
@@ -8,7 +11,7 @@ type BreadcrumbItem = {
 };
 
 type PageHeaderProps = {
-  title: string;
+  title: string | React.ReactNode;
   breadcrumbs?: BreadcrumbItem[];
   action?: React.ReactNode;
   children?: React.ReactNode; // Search, filters, or status tabs
@@ -51,11 +54,20 @@ export default function PageHeader({
           {title}
         </h1>
 
-        {action && <div className="flex items-center gap-2">{action}</div>}
+        {action && (
+          <div className="w-full sm:w-auto flex items-center gap-2">
+            {action}
+          </div>
+        )}
       </div>
 
       {/* 3. Search & Filter Bar Section */}
-      {children && <div className="pt-2">{children}</div>}
+      {children && (
+        <>
+          <Separator className="my-2" />
+          <div className="pt-1">{children}</div>
+        </>
+      )}
     </div>
   );
 }

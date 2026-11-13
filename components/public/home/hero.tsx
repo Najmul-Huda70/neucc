@@ -1,10 +1,12 @@
 "use client";
+import {
+  ActionLink,
+} from "@/components/ui";
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import ActionLink from "@/components/ui/ActionLink";
 
 export type HeroSlide = {
   galleryId: string;

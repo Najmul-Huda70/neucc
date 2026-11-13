@@ -1,10 +1,19 @@
 "use client";
+import {
+  Button,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui";
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Plus, Search, Globe, Building2, CalendarCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
+import PageHeader from "@/components/dashboard/PageHeader";
 import AddSponsorModal from "./AddSponsorModal";
 
 type Sponsor = {
@@ -43,49 +52,63 @@ export default function SponsorsDashboardClient({ initialSponsors }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Header, Search & Add Button in Same Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-(--text-primary)">
-            Sponsors Management
-          </h1>
-        </div>
+      {/* Unified PageHeader */}
+      <PageHeader
+        title={
+          <span className="inline-flex items-center gap-2">
+            <span>Sponsors Management</span>
+            <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs sm:text-sm font-semibold rounded-full bg-(--stat-card-bg) text-(--text-secondary) border border-(--border-color) shadow-2xs">
+              {sponsors.length}
+            </span>
+          </span>
+        }
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Sponsors" },
+        ]}
+        action={
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            {/* Search Box */}
+            <div className="relative flex items-center w-full sm:w-72">
+              <Search size={16} className="absolute left-3 text-(--text-muted) pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search by company name..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-md border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) placeholder:text-(--text-muted)/70 shadow-2xs transition-all focus:border-(--btn-primary-bg) focus:outline-none focus:ring-1 focus:ring-(--btn-primary-bg)"
+              />
+            </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          {/* Search Box */}
-          <div className="relative flex items-center w-full sm:w-72">
-            <Search size={16} className="absolute left-3 text-(--text-muted) pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search by company name..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-lg border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) placeholder:text-(--text-muted)/70 shadow-2xs transition-all focus:border-(--btn-primary-bg) focus:outline-none focus:ring-1 focus:ring-(--btn-primary-bg)"
-            />
+            {/* Add Company Button */}
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setIsModalOpen(true)}
+              className="shrink-0"
+            >
+              <Plus size={16} />
+              <span>Add Company</span>
+            </Button>
           </div>
-
-          {/* Add Company Button */}
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-(--btn-primary-bg) px-4 py-2 text-xs font-semibold text-(--btn-primary-text) shadow-sm hover:opacity-90 transition active:scale-95 shrink-0"
-          >
-            <Plus size={16} />
-            <span>Add Company</span>
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Grid Content */}
       {filteredSponsors.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-(--border-color) p-12 text-center my-8">
-          <Building2 size={36} className="mx-auto text-(--text-muted) mb-3" />
-          <h3 className="text-sm font-semibold text-(--text-primary)">No Companies Found</h3>
-          <p className="text-xs text-(--text-secondary) mt-1">
-            {searchQuery
-              ? "No sponsor matched your search criteria."
-              : "Click '+ Add Company' to add your first sponsor partner."}
-          </p>
-        </div>
+        <Empty className="rounded-2xl border border-dashed border-(--border-color) p-12 text-center my-8 bg-(--card-bg)">
+          <EmptyMedia variant="icon">
+            <Building2 size={36} className="text-(--text-muted)" />
+          </EmptyMedia>
+          <EmptyHeader>
+            <EmptyTitle>No Companies Found</EmptyTitle>
+            <EmptyDescription>
+              {searchQuery
+                ? "No sponsor matched your search criteria."
+                : "Click '+ Add Company' to add your first sponsor partner."}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredSponsors.map((sponsor) => (

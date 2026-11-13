@@ -1,9 +1,11 @@
+import {
+  Button,
+  Card,
+} from "@/components/ui";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { UseFormRegister, FieldErrors, UseFormWatch } from "react-hook-form";
 import { EventFormData } from "@/lib/validationSchema/eventForm";
-import Card from "@/components/ui/card/Card";
-import Button from "@/components/ui/Button";
 
 type EventMarkdownEditorProps = {
   register: UseFormRegister<EventFormData>;

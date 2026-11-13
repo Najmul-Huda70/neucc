@@ -1,10 +1,12 @@
 "use client";
+import {
+  Button,
+  Card,
+  TitleDescription,
+} from "@/components/ui";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
-import Card from "@/components/ui/card/Card";
-import Button from "@/components/ui/Button";
-import TitleDescription from "@/components/ui/TitleDescription";
 
 type JoinCTAProps = {
   href?: string;

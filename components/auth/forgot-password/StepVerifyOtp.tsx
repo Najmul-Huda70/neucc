@@ -1,4 +1,7 @@
 "use client";
+import {
+  Input,
+} from "@/components/ui";
 
 import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -103,7 +106,7 @@ export function StepVerifyOtp({
               className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
               style={{ color: "var(--text-secondary)" }}
             />
-            <input
+            <Input
               id="otp"
               type="text"
               maxLength={6}
@@ -115,11 +118,9 @@ export function StepVerifyOtp({
                   clearError();
                 },
               })}
-              className="w-full py-2.5 pl-10 pr-3.5 rounded-sm border text-sm font-semibold tracking-widest outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-10 pl-10 pr-3.5 text-sm font-semibold tracking-widest bg-(--stat-card-bg) border-(--btn-secondary-border)"
               style={{
-                backgroundColor: "var(--stat-card-bg)",
-                color: "var(--text-primary)",
-                borderColor: errors.otp ? "#ef4444" : "var(--btn-secondary-border)",
+                borderColor: errors.otp ? "#ef4444" : undefined,
               }}
             />
           </div>

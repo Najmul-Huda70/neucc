@@ -9,6 +9,7 @@ html {
   --bg-app: #fefefa;            /* Warm off-white background */
   --card-bg: #ffffff;           /* Clean white surface for cards */
   --card-hover: #f8f8f2;        /* Soft card hover state */
+  --stat-card-bg: #f4f4ec;      /* Subdued surface for stats and item hovers */
   --border-color: #e5e5e0;      /* Gentle structural borders */
 
   /* =========================================================

@@ -1,11 +1,14 @@
+import {
+  Button,
+  SearchInput,
+} from "@/components/ui";
 import { Suspense } from "react";
 import { Metadata } from "next";
 import { Plus } from "lucide-react";
 import NoticeSkeleton from "@/components/dashboard/notice/NoticeSkeleton";
 import { getNoticesForAdmin, getNoticesForSignatory } from "@/lib/services/notice";
 import NoticeTableList from "@/components/dashboard/notice/NoticeTableList";
-import SearchInput from "@/components/ui/SearchInput";
-import Button from "@/components/ui/Button"; // ⭐️ আপনার রিইউজেবল Button কম্পোনেন্ট
+import PageHeader from "@/components/dashboard/PageHeader";
 import { verifyRole } from "@/lib/auth";
 
 // SEO Metadata
@@ -26,35 +29,40 @@ export default async function NoticePage({ searchParams }: NoticePageProps) {
   const searchQuery = resolvedSearchParams.search || "";
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto p-4 sm:p-6">
-      {/* Top Header with Title, SearchBar & Create Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h1 className="text-2xl font-bold text-(--text-primary) flex items-center gap-2.5">
-          Notice Management
-        </h1>
-
-        <div className="flex items-center gap-3">
-          {/* SearchBar Component */}
-          <SearchInput
-            initialValue={searchQuery}
-            placeholder="Search notices..."
-            paramName="search"
-          />
-
-          {/* ⭐️ Reusable Button Component with href */}
-          <Button
-            href="/dashboard/notice/create"
-            variant="primary"
-            size="sm"
-          >
-            <Plus size={15} />
-            Create Notice
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      {/* Top Header with Breadcrumbs, SearchInput, and Create Notice Button */}
+      <PageHeader
+        title={
+          <span className="inline-flex items-center gap-2">
+            <span>Notice Management</span>
+          </span>
+        }
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Notices" },
+        ]}
+        action={
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <SearchInput
+              initialValue={searchQuery}
+              placeholder="Search notices..."
+              paramName="search"
+            />
+            <Button
+              href="/dashboard/notice/create"
+              variant="primary"
+              size="sm"
+              className="shrink-0"
+            >
+              <Plus size={15} />
+              Create Notice
+            </Button>
+          </div>
+        }
+      />
 
       {/* Suspense Async Data Streaming */}
-      <Suspense fallback={<NoticeSkeleton />}>
+      <Suspense key={searchQuery} fallback={<NoticeSkeleton />}>
         <NoticeContentSection searchQuery={searchQuery} />
       </Suspense>
     </div>

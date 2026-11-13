@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import Card from "@/components/ui/card/Card";
 import Button from "@/components/ui/Button";
 import { X, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface ModalProps {
   isOpen: boolean;
@@ -42,23 +44,6 @@ export default function Modal({
   isSubmitDisabled = false,
   submitVariant = "primary",
 }: ModalProps) {
-  // ESC Key & Background Scroll Lock
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !isLoading) onClose();
-    };
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen, onClose, isLoading]);
-
-  if (!isOpen) return null;
-
   const maxWidthClasses = {
     sm: "max-w-sm",
     md: "max-w-md",
@@ -66,44 +51,53 @@ export default function Modal({
     xl: "max-w-xl",
   };
 
-  const modalContent = (
+  const handleOpenChange = (open: boolean) => {
+    if (!open && !isLoading) {
+      onClose();
+    }
+  };
+
+  const modalBody = (
     <Card
       hoverEffect={false}
       padding={padding}
       shadow="none"
-      className="shadow-2xl shadow-black/15 border border-(--border-color) ring-1 ring-black/5"
+      className="shadow-2xl shadow-black/15 border border-(--border-color) ring-1 ring-black/5 flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3.5rem)] overflow-hidden"
     >
-      
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 pb-3">
+      <div className="flex items-start justify-between gap-4 pb-3 shrink-0">
         <div>
-          {title && (
-            <h3 className="text-base sm:text-lg font-bold text-(--text-primary)">
+          {title ? (
+            <DialogPrimitive.Title className="text-base sm:text-lg font-bold text-(--text-primary)">
               {title}
-            </h3>
+            </DialogPrimitive.Title>
+          ) : (
+            <DialogPrimitive.Title className="sr-only">Modal</DialogPrimitive.Title>
           )}
-          {description && (
-            <p className="text-xs text-(--text-muted) mt-0.5">
+          {description ? (
+            <DialogPrimitive.Description className="text-xs text-(--text-muted) mt-0.5">
               {description}
-            </p>
+            </DialogPrimitive.Description>
+          ) : (
+            <DialogPrimitive.Description className="sr-only">
+              Dialog modal details
+            </DialogPrimitive.Description>
           )}
         </div>
 
         {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
+        <DialogPrimitive.Close
           disabled={isLoading}
           aria-label="Close modal"
-          className="text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer disabled:opacity-50"
+          className="text-(--text-muted) hover:text-(--text-primary) transition-colors cursor-pointer disabled:opacity-50 p-1 rounded-sm focus:outline-none shrink-0"
         >
           <X size={18} />
-        </button>
+        </DialogPrimitive.Close>
       </div>
 
       {/* 🚨 Universal In-Modal Error Alert */}
       {errorMessage && (
-        <div className="mt-3 bg-(--danger-bg) border border-(--danger-border) text-(--danger-text) rounded-xl p-3 flex items-start gap-2.5 animate-shake">
+        <div className="mt-2 bg-(--danger-bg) border border-(--danger-border) text-(--danger-text) rounded-xl p-3 flex items-start gap-2.5 animate-shake shrink-0">
           <AlertCircle size={18} className="shrink-0 text-(--text-important) mt-0.5" />
           <div className="text-xs font-semibold leading-relaxed">
             {errorMessage}
@@ -112,13 +106,13 @@ export default function Modal({
       )}
 
       {/* Body Content */}
-      <div className="text-sm text-(--text-primary) pt-3 overflow-y-auto max-h-[calc(100vh-11rem)]">
+      <div className="text-sm text-(--text-primary) pt-2 px-1 overflow-y-auto flex-1 min-h-0">
         {children}
       </div>
 
       {/* Optional Built-in Footer (Buttons) */}
       {showFooter && (
-        <div className="flex items-center justify-end gap-3 pt-3 mt-3">
+        <div className="flex items-center justify-end gap-3 pt-3 mt-3 shrink-0 border-t border-(--border-color)/60">
           <Button
             type="button"
             variant="secondary"
@@ -142,26 +136,28 @@ export default function Modal({
           </Button>
         </div>
       )}
-
     </Card>
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
-      {/* Backdrop Overlay */}
-      <div
-        className="fixed inset-0 bg-(--overlay-bg) transition-opacity"
-        onClick={!isLoading ? onClose : undefined}
-      />
-
-      {/* Modal Container */}
-      <div className={`relative w-full ${maxWidthClasses[maxWidth]} z-10`}>
-        {onSubmit && showFooter ? (
-          <form onSubmit={onSubmit}>{modalContent}</form>
-        ) : (
-          modalContent
-        )}
-      </div>
-    </div>
+    <DialogPrimitive.Root open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-(--overlay-bg) backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          className={cn(
+            "fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3.5rem)] -translate-x-1/2 -translate-y-1/2 flex flex-col outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+            maxWidthClasses[maxWidth]
+          )}
+        >
+          {onSubmit && showFooter ? (
+            <form onSubmit={onSubmit} className="flex flex-col min-h-0 max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3.5rem)]">
+              {modalBody}
+            </form>
+          ) : (
+            modalBody
+          )}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

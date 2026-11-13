@@ -1,4 +1,8 @@
 "use client";
+import {
+  Button,
+  Input,
+} from "@/components/ui";
 
 import { useState, useRef } from "react";
 import {
@@ -6,7 +10,6 @@ import {
   Building2,
   Globe,
   Image as ImageIcon,
-  Loader2,
   Upload,
   Link as LinkIcon,
 } from "lucide-react";
@@ -158,13 +161,13 @@ export default function AddSponsorModal({ isOpen, onClose, onSuccess }: Props) {
               Company Name *
             </label>
             <div className="relative flex items-center">
-              <Building2 size={16} className="absolute left-3 text-(--text-muted)" />
-              <input
+              <Building2 size={16} className="absolute left-3 text-(--text-muted) pointer-events-none z-10" />
+              <Input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Brain Station 23"
-                className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
+                className="pl-9"
                 required
               />
             </div>
@@ -208,13 +211,13 @@ export default function AddSponsorModal({ isOpen, onClose, onSuccess }: Props) {
 
             {uploadType === "url" ? (
               <div className="relative flex items-center">
-                <ImageIcon size={16} className="absolute left-3 text-(--text-muted)" />
-                <input
+                <ImageIcon size={16} className="absolute left-3 text-(--text-muted) pointer-events-none z-10" />
+                <Input
                   type="url"
                   value={logoUrl}
                   onChange={(e) => setLogoUrl(e.target.value)}
                   placeholder="https://example.com/logo.png"
-                  className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
+                  className="pl-9"
                 />
               </div>
             ) : (
@@ -271,34 +274,34 @@ export default function AddSponsorModal({ isOpen, onClose, onSuccess }: Props) {
               Website URL
             </label>
             <div className="relative flex items-center">
-              <Globe size={16} className="absolute left-3 text-(--text-muted)" />
-              <input
+              <Globe size={16} className="absolute left-3 text-(--text-muted) pointer-events-none z-10" />
+              <Input
                 type="url"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 placeholder="https://company.com"
-                className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
+                className="pl-9"
               />
             </div>
           </div>
 
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t border-(--border-color)">
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-(--text-secondary) hover:bg-(--stat-card-bg)"
+              className="rounded-xl px-4 py-2 text-xs font-semibold"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-(--btn-primary-bg) px-5 py-2 text-xs font-semibold text-(--btn-primary-text) shadow-sm hover:opacity-90 transition active:scale-95 disabled:opacity-50"
+              isLoading={submitting || uploadingImage}
+              className="rounded-xl px-5 py-2 text-xs font-semibold"
             >
-              {submitting && <Loader2 size={14} className="animate-spin" />}
-              <span>{uploadingImage ? "Uploading Logo..." : "Save Company"}</span>
-            </button>
+              {uploadingImage ? "Uploading Logo..." : "Save Company"}
+            </Button>
           </div>
         </form>
       </div>
