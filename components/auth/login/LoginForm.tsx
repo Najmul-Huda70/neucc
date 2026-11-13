@@ -1,4 +1,7 @@
 "use client";
+import {
+  Input,
+} from "@/components/ui";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -228,17 +231,15 @@ export default function LoginForm() {
                 >
                   User ID
                 </label>
-                <input
+                <Input
                   id="userId"
                   type="text"
                   disabled={isFormBlocked}
                   {...register("userId")}
                   placeholder="Enter your user ID"
-                  className="w-full py-2.5 px-3.5 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-10 px-3.5 rounded-sm text-sm font-medium bg-(--stat-card-bg) border-(--btn-secondary-border)"
                   style={{
-                    backgroundColor: "var(--stat-card-bg)",
-                    color: "var(--text-primary)",
-                    borderColor: errors.userId ? "rgb(239 68 68)" : "var(--btn-secondary-border)",
+                    borderColor: errors.userId ? "rgb(239 68 68)" : undefined,
                   }}
                 />
                 {errors.userId && (
@@ -275,17 +276,15 @@ export default function LoginForm() {
                   </Link>
                 </div>
                 <div className="relative">
-                  <input
+                  <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     disabled={isFormBlocked}
                     {...register("password")}
                     placeholder="Enter your password"
-                    className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-10 pl-3.5 pr-10 rounded-sm text-sm font-medium bg-(--stat-card-bg) border-(--btn-secondary-border)"
                     style={{
-                      backgroundColor: "var(--stat-card-bg)",
-                      color: "var(--text-primary)",
-                      borderColor: errors.password ? "rgb(239 68 68)" : "var(--btn-secondary-border)",
+                      borderColor: errors.password ? "rgb(239 68 68)" : undefined,
                     }}
                   />
                   <button
@@ -376,17 +375,15 @@ export default function LoginForm() {
                   New Password
                 </label>
                 <div className="relative">
-                  <input
+                  <Input
                     id="newPassword"
                     type={showPassword ? "text" : "password"}
                     disabled={isFormBlocked}
                     {...register("newPassword")}
                     placeholder="Enter strong new password"
-                    className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-10 pl-3.5 pr-10 rounded-sm text-sm font-medium bg-(--stat-card-bg) border-(--btn-secondary-border)"
                     style={{
-                      backgroundColor: "var(--stat-card-bg)",
-                      color: "var(--text-primary)",
-                      borderColor: errors.newPassword ? "rgb(239 68 68)" : "var(--btn-secondary-border)",
+                      borderColor: errors.newPassword ? "rgb(239 68 68)" : undefined,
                     }}
                   />
                   <button
@@ -415,17 +412,15 @@ export default function LoginForm() {
                   Confirm New Password
                 </label>
                 <div className="relative">
-                  <input
+                  <Input
                     id="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}
                     disabled={isFormBlocked}
                     {...register("confirmPassword")}
                     placeholder="Re-enter new password"
-                    className="w-full py-2.5 pl-3.5 pr-10 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-10 pl-3.5 pr-10 rounded-sm text-sm font-medium bg-(--stat-card-bg) border-(--btn-secondary-border)"
                     style={{
-                      backgroundColor: "var(--stat-card-bg)",
-                      color: "var(--text-primary)",
-                      borderColor: errors.confirmPassword ? "rgb(239 68 68)" : "var(--btn-secondary-border)",
+                      borderColor: errors.confirmPassword ? "rgb(239 68 68)" : undefined,
                     }}
                   />
                   <button

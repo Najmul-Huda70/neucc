@@ -1,5 +1,13 @@
-import Card from "@/components/ui/card/Card";
-import { UseFormRegister, FieldErrors, UseFormWatch } from "react-hook-form";
+import {
+  Card,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui";
+import { UseFormRegister, FieldErrors, UseFormWatch, UseFormSetValue } from "react-hook-form";
 import { EventFormData } from "@/lib/validationSchema/eventForm";
 
 type Committee = {
@@ -13,6 +21,7 @@ type EventBasicInfoProps = {
   register: UseFormRegister<EventFormData>;
   errors: FieldErrors<EventFormData>;
   watch: UseFormWatch<EventFormData>;
+  setValue?: UseFormSetValue<EventFormData>;
   event?: any;
   activeCommittee?: Committee | null;
   committeeLabel: string;
@@ -25,9 +34,12 @@ export default function EventBasicInfo({
   register,
   errors,
   watch,
+  setValue,
   committeeLabel,
 }: EventBasicInfoProps) {
   const shortDescriptionLen = watch("shortDescription")?.length || 0;
+  const currentType = watch("type");
+  const currentStatus = watch("status");
 
   return (
     <Card padding="lg" hoverEffect={false} className="space-y-5">
@@ -38,10 +50,10 @@ export default function EventBasicInfo({
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="sm:col-span-2 text-xs font-semibold text-(--text-primary)">
           Event Title *
-          <input
+          <Input
             {...register("title")}
             placeholder="e.g. CSE Innovation Summit"
-            className="mt-1 w-full rounded-md border border-(--border-color) bg-(--card-bg) px-3.5 py-2.5 text-xs text-(--text-primary) outline-none transition focus:border-(--btn-primary-bg)"
+            className="mt-1"
           />
           {errors.title && (
             <span className="mt-1 block text-[11px] font-medium text-red-500">
@@ -52,10 +64,10 @@ export default function EventBasicInfo({
 
         <label className="sm:col-span-2 text-xs font-semibold text-(--text-primary)">
           Short Description * <span className="font-normal text-(--text-muted)">({shortDescriptionLen}/200)</span>
-          <input
+          <Input
             {...register("shortDescription")}
             placeholder="A concise event summary"
-            className="mt-1 w-full rounded-md border border-(--border-color) bg-(--card-bg) px-3.5 py-2.5 text-xs text-(--text-primary) outline-none transition focus:border-(--btn-primary-bg)"
+            className="mt-1"
           />
           {errors.shortDescription && (
             <span className="mt-1 block text-[11px] font-medium text-red-500">
@@ -64,38 +76,58 @@ export default function EventBasicInfo({
           )}
         </label>
 
-        <label className="text-xs font-semibold text-(--text-primary)">
-          Event Type *
-          <select
-            {...register("type")}
-            className="mt-1 w-full rounded-md border border-(--border-color) bg-(--card-bg) px-3 py-2.5 text-xs text-(--text-primary) outline-none transition focus:border-(--btn-primary-bg) cursor-pointer"
+        <div className="space-y-1 text-xs font-semibold text-(--text-primary)">
+          <span>Event Type *</span>
+          <Select
+            value={currentType}
+            onValueChange={(val) =>
+              setValue?.("type", val as EventFormData["type"], {
+                shouldValidate: true,
+              })
+            }
           >
-            {eventTypes.map((type) => (
-              <option key={type} value={type}>{type}</option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger className="w-full mt-1">
+              <SelectValue placeholder="Select type" />
+            </SelectTrigger>
+            <SelectContent>
+              {eventTypes.map((type) => (
+                <SelectItem key={type} value={type}>
+                  {type}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-        <label className="text-xs font-semibold text-(--text-primary)">
-          Status *
-          <select
-            {...register("status")}
-            className="mt-1 w-full rounded-md border border-(--border-color) bg-(--card-bg) px-3 py-2.5 text-xs text-(--text-primary) outline-none transition focus:border-(--btn-primary-bg) cursor-pointer"
+        <div className="space-y-1 text-xs font-semibold text-(--text-primary)">
+          <span>Status *</span>
+          <Select
+            value={currentStatus}
+            onValueChange={(val) =>
+              setValue?.("status", val as EventFormData["status"], {
+                shouldValidate: true,
+              })
+            }
           >
-            {eventStatuses.map((status) => (
-              <option key={status} value={status}>
-                {status === "DRAFT" ? "Draft" : "Published"}
-              </option>
-            ))}
-          </select>
-        </label>
+            <SelectTrigger className="w-full mt-1">
+              <SelectValue placeholder="Select status" />
+            </SelectTrigger>
+            <SelectContent>
+              {eventStatuses.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {status === "DRAFT" ? "Draft" : "Published"}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
         <label className="text-xs font-semibold text-(--text-primary)">
           Start Date & Time *
-          <input
+          <Input
             type="datetime-local"
             {...register("startDate" as any)}
-            className="mt-1 w-full rounded-md border border-(--border-color) bg-(--card-bg) px-3 py-2.5 text-xs text-(--text-primary) outline-none transition focus:border-(--btn-primary-bg) cursor-pointer"
+            className="mt-1 cursor-pointer"
           />
           {errors.startDate && (
             <span className="mt-1 block text-[11px] font-medium text-red-500">
@@ -106,10 +138,10 @@ export default function EventBasicInfo({
 
         <label className="text-xs font-semibold text-(--text-primary)">
           End Date & Time
-          <input
+          <Input
             type="datetime-local"
             {...register("endDate" as any)}
-            className="mt-1 w-full rounded-md border border-(--border-color) bg-(--card-bg) px-3 py-2.5 text-xs text-(--text-primary) outline-none transition focus:border-(--btn-primary-bg) cursor-pointer"
+            className="mt-1 cursor-pointer"
           />
           {errors.endDate && (
             <span className="mt-1 block text-[11px] font-medium text-red-500">

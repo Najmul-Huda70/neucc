@@ -1,10 +1,12 @@
 "use client";
+import {
+  Button,
+  DeleteConfirmationModal,
+} from "@/components/ui";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
-import Button from "@/components/ui/Button";
-import DeleteConfirmationModal from "@/components/ui/modal/DeleteConfirmationModal";
 type EventHeaderProps = {
   event?: {
     eventId: string;

@@ -1,8 +1,22 @@
 "use client";
+import {
+  DataTablePagination,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui";
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Bell, Calendar, Eye } from "lucide-react";
+import { Bell, Calendar, Eye } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface NoticeItem {
@@ -17,37 +31,28 @@ export default function PublicNoticeTableList({
 }: {
   notices: NoticeItem[];
 }) {
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const itemsPerPage = 10;
+  const [pageIndex, setPageIndex] = useState<number>(0);
+  const [pageSize, setPageSize] = useState<number>(10);
 
-  // মোট পেজ সংখ্যা হিসাব
-  const totalPages = Math.ceil(notices.length / itemsPerPage);
-
-  // কারেন্ট পেজের ১০টি নোটিশ ফিল্টার
+  // কারেন্ট পেজের নোটিশ ফিল্টার
   const currentNotices = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return notices.slice(startIndex, startIndex + itemsPerPage);
-  }, [notices, currentPage, itemsPerPage]);
-
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
+    const startIndex = pageIndex * pageSize;
+    return notices.slice(startIndex, startIndex + pageSize);
+  }, [notices, pageIndex, pageSize]);
 
   if (notices.length === 0) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="border border-dashed border-(--border-color) rounded-xl p-8 sm:p-12 text-center bg-(--card-bg)"
-      >
-        <Bell className="mx-auto h-8 w-8 text-(--text-muted) mb-3 opacity-60" />
-        <h3 className="text-sm font-semibold text-(--text-primary)">
-          No Notices Found
-        </h3>
-        <p className="text-xs text-(--text-muted) mt-1">
-          There are currently no public notices released.
-        </p>
-      </motion.div>
+      <Empty className="border border-dashed border-(--border-color) rounded-xl p-8 sm:p-12 text-center bg-(--card-bg)">
+        <EmptyMedia variant="icon">
+          <Bell className="h-6 w-6 text-(--text-muted)" />
+        </EmptyMedia>
+        <EmptyHeader>
+          <EmptyTitle>No Notices Found</EmptyTitle>
+          <EmptyDescription>
+            There are currently no public notices released.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 
@@ -57,7 +62,7 @@ export default function PublicNoticeTableList({
       <div className="border border-(--border-color) rounded-md bg-(--card-bg) shadow-xs overflow-hidden w-full">
         <AnimatePresence mode="wait">
           <motion.div
-            key={currentPage}
+            key={pageIndex}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
@@ -65,17 +70,21 @@ export default function PublicNoticeTableList({
           >
             {/* Desktop / Tablet Table View */}
             <div className="hidden sm:block overflow-x-auto w-full">
-              <table className="w-full text-left text-xs text-(--text-primary)">
-                <thead className="bg-(--btn-secondary-bg) border-b border-(--border-color) text-(--text-secondary) font-semibold uppercase tracking-wider">
-                  <tr>
-                    <th className="p-3.5 md:p-4 w-32 md:w-36">Published Date</th>
-                    <th className="p-3.5 md:p-4">Title</th>
-                    <th className="p-3.5 md:p-4 w-28 md:w-32 text-right">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="bg-(--btn-secondary-bg) border-b border-(--border-color)">
+                  <TableRow className="border-b border-(--border-color) hover:bg-transparent">
+                    <TableHead className="p-3.5 md:p-4 w-32 md:w-36 text-(--text-secondary) font-semibold uppercase tracking-wider">
+                      Published Date
+                    </TableHead>
+                    <TableHead className="p-3.5 md:p-4 text-(--text-secondary) font-semibold uppercase tracking-wider">
+                      Title
+                    </TableHead>
+                    <TableHead className="p-3.5 md:p-4 w-28 md:w-32 text-right text-(--text-secondary) font-semibold uppercase tracking-wider">
                       Download/View
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-(--border-color)">
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-(--border-color)">
                   {currentNotices.map((notice) => {
                     const rawDate = notice.updatedAt || notice.createdAt;
                     const formattedDate = rawDate
@@ -87,19 +96,19 @@ export default function PublicNoticeTableList({
                       : "N/A";
 
                     return (
-                      <tr
+                      <TableRow
                         key={notice.noticeId}
-                        className="hover:bg-(--card-hover) transition-colors"
+                        className="hover:bg-(--card-hover) transition-colors border-b border-(--border-color)"
                       >
-                        <td className="p-3.5 md:p-4 font-mono text-(--text-muted) whitespace-nowrap text-xs">
+                        <TableCell className="p-3.5 md:p-4 font-mono text-(--text-muted) whitespace-nowrap text-xs">
                           {formattedDate}
-                        </td>
+                        </TableCell>
 
-                        <td className="p-3.5 md:p-4 font-medium text-(--text-primary) max-w-xs sm:max-w-md md:max-w-lg lg:max-w-xl truncate">
+                        <TableCell className="p-3.5 md:p-4 font-medium text-(--text-primary) max-w-xs sm:max-w-md md:max-w-lg lg:max-w-xl truncate">
                           {notice.subject}
-                        </td>
+                        </TableCell>
 
-                        <td className="p-3.5 md:p-4 text-right whitespace-nowrap">
+                        <TableCell className="p-3.5 md:p-4 text-right whitespace-nowrap">
                           <Link
                             href={`/notice/${notice.noticeId}`}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-(--btn-primary-bg) text-(--btn-primary-text) text-[11px] font-medium hover:bg-(--btn-primary-hover) active:scale-[0.98] transition-all shadow-2xs"
@@ -107,12 +116,12 @@ export default function PublicNoticeTableList({
                             <Eye size={13} />
                             Details
                           </Link>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
 
             {/* Mobile Stacked Card View */}
@@ -160,70 +169,20 @@ export default function PublicNoticeTableList({
         </AnimatePresence>
       </div>
 
-      {/* Responsive Pagination Controls */}
-      {totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs text-(--text-muted)">
-          <div className="text-center sm:text-left text-[11px] sm:text-xs">
-            Showing{" "}
-            <span className="font-semibold text-(--text-primary)">
-              {(currentPage - 1) * itemsPerPage + 1}
-            </span>{" "}
-            to{" "}
-            <span className="font-semibold text-(--text-primary)">
-              {Math.min(currentPage * itemsPerPage, notices.length)}
-            </span>{" "}
-            of{" "}
-            <span className="font-semibold text-(--text-primary)">
-              {notices.length}
-            </span>{" "}
-            notices
-          </div>
-
-          <div className="flex items-center gap-1">
-            {/* Previous Button */}
-            <button
-              onClick={() => handlePageChange(Math.max(currentPage - 1, 1))}
-              disabled={currentPage === 1}
-              className="inline-flex items-center justify-center p-1.5 rounded-md border border-(--input-border) bg-(--card-bg) text-(--text-primary) hover:bg-(--card-hover) disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              title="Previous Page"
-            >
-              <ChevronLeft size={15} />
-            </button>
-
-            {/* Page Numbers */}
-            <div className="flex items-center gap-1 px-1">
-              {[...Array(totalPages)].map((_, index) => {
-                const pageNum = index + 1;
-                const isActive = currentPage === pageNum;
-                return (
-                  <button
-                    key={pageNum}
-                    onClick={() => handlePageChange(pageNum)}
-                    className={`h-7 w-7 rounded-md text-[11px] font-semibold transition-all ${
-                      isActive
-                        ? "bg-(--active-tab-bg) text-(--active-tab-text) border border-(--btn-primary-bg)/30 shadow-2xs"
-                        : "text-(--text-primary) hover:bg-(--card-hover)"
-                    }`}
-                  >
-                    {pageNum}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Next Button */}
-            <button
-              onClick={() =>
-                handlePageChange(Math.min(currentPage + 1, totalPages))
-              }
-              disabled={currentPage === totalPages}
-              className="inline-flex items-center justify-center p-1.5 rounded-md border border-(--input-border) bg-(--card-bg) text-(--text-primary) hover:bg-(--card-hover) disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              title="Next Page"
-            >
-              <ChevronRight size={15} />
-            </button>
-          </div>
-        </div>
+      {/* Reusable Data Table Pagination */}
+      {notices.length > 0 && (
+        <DataTablePagination
+          pageIndex={pageIndex}
+          pageSize={pageSize}
+          totalCount={notices.length}
+          pageSizeOptions={[10, 25, 50]}
+          itemLabel="notices"
+          onPageChange={setPageIndex}
+          onPageSizeChange={(newSize) => {
+            setPageSize(newSize);
+            setPageIndex(0);
+          }}
+        />
       )}
     </div>
   );

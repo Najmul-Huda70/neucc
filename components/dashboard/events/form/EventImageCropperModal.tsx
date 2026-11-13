@@ -1,7 +1,9 @@
 "use client";
+import {
+  Button,
+  Modal,
+} from "@/components/ui";
 import Cropper from "react-easy-crop";
-import { Modal } from "@/components/ui/modal";
-import Button from "@/components/ui/Button";
 
 type EventImageCropperModalProps = {
   cropTarget: "card" | "detail" | null;

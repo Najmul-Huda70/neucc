@@ -1,7 +1,10 @@
 "use client";
+import {
+  EventCard,
+  EventCardData,
+} from "@/components/ui";
 
 import { motion } from "framer-motion";
-import EventCard, { EventCardData } from "@/components/ui/card/EventCard";
 
 const eventGroups = [
   { value: "WORKSHOP", label: "Workshop", types: ["WORKSHOP"] },

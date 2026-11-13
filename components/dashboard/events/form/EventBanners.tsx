@@ -1,9 +1,11 @@
 "use client";
+import {
+  Card,
+} from "@/components/ui";
 
 import Image from "next/image";
 import { useRef, ChangeEvent, DragEvent, ClipboardEvent, useState } from "react";
 import { ImagePlus, Upload, Crop, Trash2 } from "lucide-react";
-import Card from "@/components/ui/card/Card";
 
 type EventBannersProps = {
   cardBannerPreview: string;

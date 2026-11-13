@@ -7,7 +7,7 @@ export interface CardProps {
   className?: string;
   hoverEffect?: boolean;
   padding?: "none" | "sm" | "md" | "lg";
-  shadow?: "none" | "2xs" | "sm" | "md" | "lg" | "xl" | "2xl";
+  shadow?: "none" | "2xs" | "sm" | "md" | "lg";
 }
 
 export default function Card({

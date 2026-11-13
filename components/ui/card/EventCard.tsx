@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useState } from "react";
 import Card from "./Card";
 import TitleDescription from "../TitleDescription";
+import { Badge } from "@/components/ui/badge";
 
 export type EventCardData = {
   eventId: string;
@@ -124,15 +125,12 @@ export default function EventCard({ event, isDashboard = false }: EventCardProps
             </p>
 
             {/* Upcoming / Past Badge */}
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide ${
-                eventStatus === "UPCOMING"
-                  ? "bg-(--success-bg) text-(--success-text)"
-                  : "bg-(--btn-secondary-bg) text-(--text-muted)"
-              }`}
+            <Badge
+              variant={eventStatus === "UPCOMING" ? "success" : "secondary"}
+              className="text-[10px] font-bold tracking-wide"
             >
               {eventStatus === "UPCOMING" ? "Upcoming" : "Past"}
-            </span>
+            </Badge>
           </div>
 
           {/* Reusable Title & Description Component */}

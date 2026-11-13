@@ -1,7 +1,10 @@
 "use client";
+import {
+  Button,
+  Input,
+} from "@/components/ui";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
 
 export default function SecurityForm({
   onUpdateSuccess,
@@ -93,24 +96,24 @@ export default function SecurityForm({
         {/* Field 1: Current Password */}
         <div>
           <label className="block text-xs font-medium text-slate-600 mb-1">Current password</label>
-          <input
+          <Input
             type={showAllPassword ? "text" : "password"}
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             required
-            className="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50/50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 focus:outline-none transition"
+            className="h-10 px-3.5 rounded-xl bg-slate-50/50 text-xs sm:text-sm"
           />
         </div>
 
         {/* Field 2: New Password */}
         <div>
           <label className="block text-xs font-medium text-slate-600 mb-1">New password</label>
-          <input
+          <Input
             type={showAllPassword ? "text" : "password"}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
-            className="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50/50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 focus:outline-none transition"
+            className="h-10 px-3.5 rounded-xl bg-slate-50/50 text-xs sm:text-sm"
           />
           <p className="text-[11px] text-slate-400 mt-1">
             Must be at least 8 characters with uppercase, lowercase, digit, and special symbol.
@@ -120,12 +123,12 @@ export default function SecurityForm({
         {/* Field 3: Confirm New Password */}
         <div>
           <label className="block text-xs font-medium text-slate-600 mb-1">Confirm new password</label>
-          <input
+          <Input
             type={showAllPassword ? "text" : "password"}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
-            className="w-full px-3.5 py-2 text-xs sm:text-sm bg-slate-50/50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600 focus:outline-none transition"
+            className="h-10 px-3.5 rounded-xl bg-slate-50/50 text-xs sm:text-sm"
           />
         </div>
 
@@ -147,14 +150,13 @@ export default function SecurityForm({
         </div>
 
         <div className="flex justify-end pt-4">
-          <button
+          <Button
             type="submit"
-            disabled={saving}
-            className="flex items-center gap-2 px-5 py-2 text-xs sm:text-sm font-medium bg-teal-600 hover:bg-teal-700 text-white rounded-xl transition disabled:opacity-50 cursor-pointer shadow-xs"
+            isLoading={saving}
+            className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white shadow-xs cursor-pointer"
           >
-            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
             Update password
-          </button>
+          </Button>
         </div>
       </div>
     </form>

@@ -1,3 +1,6 @@
+import {
+  Spinner,
+} from "@/components/ui";
 import { Suspense } from "react";
 import ForgotPasswordForm from "@/components/auth/forgot-password/ForgotPasswordForm";
 
@@ -12,8 +15,8 @@ export default function ForgotPasswordPage() {
       <Suspense
         fallback={
           <div className="flex flex-col justify-center items-center">
-            <div className="w-8 h-8 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mb-2" />
-            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+            <Spinner size="lg" variant="primary" className="mb-2" />
+            <p className="text-xs text-(--text-secondary)">
               Loading...
             </p>
           </div>

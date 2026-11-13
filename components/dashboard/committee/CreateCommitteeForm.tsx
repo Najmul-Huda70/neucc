@@ -1,4 +1,15 @@
 "use client";
+import {
+  Badge,
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  UserAvatar,
+} from "@/components/ui";
 
 import { useMemo, useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -14,7 +25,6 @@ import {
   X,
 } from "lucide-react";
 import PageHeader from "@/components/dashboard/PageHeader";
-import Button from "@/components/ui/Button";
 import toast from "react-hot-toast";
 import { Role } from "@/lib/types";
 
@@ -180,23 +190,35 @@ export default function CreateCommitteeForm({
               <label className="block text-xs font-semibold text-(--text-secondary) mb-1.5">
                 Committee Type
               </label>
-              <select
-                name="type"
+              <Select
                 value={formData.type}
-                onChange={handleChange}
-                required
-                className="w-full rounded-md border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--btn-primary-bg) transition"
+                onValueChange={(val) => {
+                  setFormData((prev) => {
+                    const next = { ...prev, type: val };
+                    if (val === "ELECTION" && prev.postTitle === "President") {
+                      next.postTitle = "Chief Election Commissioner";
+                    } else if (val === "EXECUTIVE" && prev.postTitle === "Chief Election Commissioner") {
+                      next.postTitle = "President";
+                    }
+                    return next;
+                  });
+                }}
               >
-                <option value="EXECUTIVE">Executive Committee</option>
-                <option value="ELECTION">Election Committee</option>
-              </select>
+                <SelectTrigger className="w-full h-10 px-3.5 bg-(--bg-app) text-sm">
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="EXECUTIVE">Executive Committee</SelectItem>
+                  <SelectItem value="ELECTION">Election Committee</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-(--text-secondary) mb-1.5">
                 Committee Year
               </label>
-              <input
+              <Input
                 type="number"
                 name="year"
                 value={formData.year}
@@ -204,7 +226,7 @@ export default function CreateCommitteeForm({
                 required
                 min={2000}
                 max={2100}
-                className="w-full rounded-md border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--btn-primary-bg) transition"
+                className="w-full h-10 px-3.5 bg-(--bg-app) text-sm"
               />
             </div>
           </div>
@@ -214,14 +236,14 @@ export default function CreateCommitteeForm({
             <label className="block text-xs font-semibold text-(--text-secondary) mb-1.5">
               Primary Leader Post Title
             </label>
-            <input
+            <Input
               type="text"
               name="postTitle"
               value={formData.postTitle}
               onChange={handleChange}
               required
               placeholder="e.g. President or Chief Election Commissioner"
-              className="w-full rounded-md border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) outline-none focus:ring-2 focus:ring-(--btn-primary-bg) transition"
+              className="w-full h-10 px-3.5 bg-(--bg-app) text-sm"
             />
           </div>
 
@@ -326,17 +348,11 @@ export default function CreateCommitteeForm({
                             >
                               <div className="flex items-center gap-3 min-w-0">
                                 {/* Initial / Avatar */}
-                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-(--stat-card-bg) border border-(--border-color) text-xs font-bold text-(--text-secondary) overflow-hidden">
-                                  {member.image ? (
-                                    <img
-                                      src={member.image}
-                                      alt={member.name}
-                                      className="h-full w-full object-cover"
-                                    />
-                                  ) : (
-                                    member.name.charAt(0).toUpperCase()
-                                  )}
-                                </div>
+                                <UserAvatar
+                                  image={member.image}
+                                  name={member.name}
+                                  className="h-8 w-8 shrink-0"
+                                />
 
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-2">
@@ -354,9 +370,12 @@ export default function CreateCommitteeForm({
                               </div>
 
                               <div className="flex items-center gap-2 shrink-0 ml-2">
-                                <span className="rounded-md bg-(--border-color)/40 px-1.5 py-0.5 text-[10px] font-medium text-(--text-secondary)">
+                                <Badge
+                                  variant="outline"
+                                  className="px-1.5 py-0.5 text-[10px] font-medium"
+                                >
                                   {member.role}
-                                </span>
+                                </Badge>
                                 {isSelected && (
                                   <Check size={14} className="text-(--btn-primary-bg)" />
                                 )}
@@ -375,27 +394,24 @@ export default function CreateCommitteeForm({
             {selectedMember && (
               <div className="mt-3 flex items-center justify-between rounded-md border border-(--btn-primary-bg)/40 bg-(--btn-primary-bg)/5 p-3 sm:p-4">
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-(--card-bg) border border-(--border-color) text-base font-bold text-(--text-primary) overflow-hidden shadow-2xs">
-                    {selectedMember.image ? (
-                      <img
-                        src={selectedMember.image}
-                        alt={selectedMember.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      selectedMember.name.charAt(0).toUpperCase()
-                    )}
-                  </div>
+                  <UserAvatar
+                    image={selectedMember.image}
+                    name={selectedMember.name}
+                    className="h-11 w-11 shrink-0 shadow-2xs"
+                  />
 
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2">
                       <p className="truncate text-sm font-bold text-(--text-primary)">
                         {selectedMember.name}
                       </p>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-(--btn-primary-bg)/15 px-2 py-0.5 text-[10px] font-semibold text-(--btn-primary-bg)">
+                      <Badge
+                        variant="success"
+                        className="gap-1 px-2 py-0.5 text-[10px] font-semibold"
+                      >
                         <CheckCircle2 size={11} />
                         Assigned Leader
-                      </span>
+                      </Badge>
                     </div>
 
                     <p className="truncate text-xs text-(--text-muted)">

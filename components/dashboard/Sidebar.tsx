@@ -1,4 +1,8 @@
 "use client";
+import {
+  Separator,
+  UserAvatar,
+} from "@/components/ui";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -112,7 +116,6 @@ export default function Sidebar({
   const userName = user?.name || "User";
   const userEmail = user?.email || "";
   const userImage = user?.image || null;
-  const initial = userName.trim().charAt(0).toUpperCase();
 
   // User menu (profile + sign out)
   const [menuOpen, setMenuOpen] = useState(false);
@@ -279,6 +282,7 @@ export default function Sidebar({
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [scrollbar-color:var(--border-color)_transparent] [scrollbar-width:thin]">
           {visibleGroups.map((group, gi) => (
             <div key={group.title ?? `group-${gi}`}>
+              {gi > 0 && <Separator className="my-3 opacity-60" />}
               {group.title && (
                 <p className="mb-1.5 px-3 text-xs font-semibold text-(--text-muted)">
                   {group.title}
@@ -445,6 +449,8 @@ export default function Sidebar({
                     Profile
                   </Link>
 
+                  <Separator className="my-1" />
+
                   <button
                     role="menuitem"
                     onClick={handleLogout}
@@ -468,19 +474,11 @@ export default function Sidebar({
               menuOpen ? "bg-(--card-hover)" : ""
             }`}
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--border-color) bg-(--bg-subtle) text-sm font-bold text-(--text-secondary)">
-              {userImage ? (
-                <Image
-                  src={userImage}
-                  alt=""
-                  width={40}
-                  height={40}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                initial
-              )}
-            </span>
+            <UserAvatar
+              image={userImage}
+              name={userName}
+              className="h-10 w-10 shrink-0"
+            />
 
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold leading-tight text-(--text-primary)">

@@ -1,7 +1,16 @@
 "use client";
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui";
 
 import { useState, useEffect } from "react";
-import { X, Loader2, User, Mail, Phone, MessageSquare } from "lucide-react";
+import { X, User, Mail, Phone, MessageSquare } from "lucide-react";
 
 type EventSponsorData = {
   id: string; // EventSponsor ID
@@ -126,18 +135,22 @@ export default function EditEventSponsorModal({
             <label className="block text-xs font-semibold text-(--text-primary) mb-1">
               Sponsor Tier
             </label>
-            <select
-              value={tier}
-              onChange={(e) => setTier(e.target.value)}
-              className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 px-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
+            <Select
+              value={tier || "__none__"}
+              onValueChange={(val) => setTier(val === "__none__" ? "" : val)}
             >
-              <option value="">Select Tier (Optional)</option>
-              {SPONSOR_TIERS.map((t) => (
-                <option key={t} value={t}>
-                  {t.replace("_", " ")}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select Tier (Optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Select Tier (Optional)</SelectItem>
+                {SPONSOR_TIERS.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {t.replace("_", " ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Contact Person & Email */}
@@ -147,13 +160,13 @@ export default function EditEventSponsorModal({
                 Contact Person
               </label>
               <div className="relative flex items-center">
-                <User size={15} className="absolute left-3 text-(--text-muted)" />
-                <input
+                <User size={15} className="absolute left-3 text-(--text-muted) pointer-events-none z-10" />
+                <Input
                   type="text"
                   value={contactPerson}
                   onChange={(e) => setContactPerson(e.target.value)}
                   placeholder="e.g. John Doe"
-                  className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
+                  className="pl-9"
                 />
               </div>
             </div>
@@ -163,13 +176,13 @@ export default function EditEventSponsorModal({
                 Email Address
               </label>
               <div className="relative flex items-center">
-                <Mail size={15} className="absolute left-3 text-(--text-muted)" />
-                <input
+                <Mail size={15} className="absolute left-3 text-(--text-muted) pointer-events-none z-10" />
+                <Input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="john@example.com"
-                  className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
+                  className="pl-9"
                 />
               </div>
             </div>
@@ -182,13 +195,13 @@ export default function EditEventSponsorModal({
                 Phone Number
               </label>
               <div className="relative flex items-center">
-                <Phone size={15} className="absolute left-3 text-(--text-muted)" />
-                <input
+                <Phone size={15} className="absolute left-3 text-(--text-muted) pointer-events-none z-10" />
+                <Input
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+8801700000000"
-                  className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
+                  className="pl-9"
                 />
               </div>
             </div>
@@ -199,7 +212,7 @@ export default function EditEventSponsorModal({
                 id="isPublic"
                 checked={isPublic}
                 onChange={(e) => setIsPublic(e.target.checked)}
-                className="h-4 w-4 rounded border-(--border-color) text-(--btn-primary-bg) focus:ring-0"
+                className="h-4 w-4 rounded border-(--border-color) text-(--btn-primary-bg) focus:ring-0 cursor-pointer"
               />
               <label htmlFor="isPublic" className="text-xs font-semibold text-(--text-primary) cursor-pointer select-none">
                 Show Publicly on Event Page
@@ -219,28 +232,28 @@ export default function EditEventSponsorModal({
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Add internal notes about sponsorship amount, agreement terms, etc..."
                 rows={3}
-                className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none resize-none"
+                className="w-full rounded-md border border-(--border-color) bg-(--card-bg) py-2 pl-9 pr-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none resize-none"
               />
             </div>
           </div>
 
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t border-(--border-color)">
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-(--text-secondary) hover:bg-(--stat-card-bg)"
+              className="rounded-xl px-4 py-2 text-xs font-semibold"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-(--btn-primary-bg) px-5 py-2 text-xs font-semibold text-(--btn-primary-text) shadow-sm hover:opacity-90 transition active:scale-95 disabled:opacity-50"
+              isLoading={submitting}
+              className="rounded-xl px-5 py-2 text-xs font-semibold"
             >
-              {submitting && <Loader2 size={14} className="animate-spin" />}
-              <span>Update Details</span>
-            </button>
+              Update Details
+            </Button>
           </div>
         </form>
       </div>

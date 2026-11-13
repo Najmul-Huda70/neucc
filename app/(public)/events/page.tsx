@@ -1,9 +1,11 @@
+import {
+  EventSkeleton,
+} from "@/components/ui";
 import { Suspense } from "react";
 import EventFilterBar from "@/components/public/events/EventFilterBar";
 import EventGrid from "@/components/public/events/EventGrid";
 import { getPublicEvents } from "@/lib/services/events";
 import type { Metadata } from "next";
-import { EventSkeleton } from "@/components/ui/skeleton";
 export const metadata: Metadata = {
   title: "Events | NEU Computer Club",
   description: "Explore all upcoming and past events organized by NEU Computer Club.",

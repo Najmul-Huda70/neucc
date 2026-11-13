@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 import { getSarokCategories } from "@/lib/services/sarok";
 import SarokClientManager from "@/components/dashboard/sarok/SarokClientManager";
+import SarokSkeleton from "@/components/dashboard/sarok/SarokSkeleton";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +27,8 @@ async function SarokContent() {
 
 export default function SarokPage() {
   return (
-    <div className="space-y-6 max-w-6xl p-6">
-      <Suspense fallback={<div className="text-xs text-(--text-secondary)">Loading sarok categories...</div>}>
+    <div className="space-y-6">
+      <Suspense fallback={<SarokSkeleton />}>
         <SarokContent />
       </Suspense>
     </div>

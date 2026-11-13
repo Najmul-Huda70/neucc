@@ -1,8 +1,10 @@
+import {
+  TitleDescription,
+} from "@/components/ui";
 import { Suspense } from "react";
 import { Metadata } from "next";
 import { getPublicNotices } from "@/lib/services/notice";
 import PublicNoticeTableList from "@/components/dashboard/notice/PublicNoticeTableList";
-import TitleDescription from "@/components/ui/TitleDescription";
 
 // SEO Metadata
 export const metadata: Metadata = {

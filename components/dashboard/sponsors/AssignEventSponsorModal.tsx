@@ -1,7 +1,16 @@
 "use client";
+import {
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui";
 
 import { useState, useEffect } from "react";
-import { X, Loader2 } from "lucide-react";
+import { X } from "lucide-react";
 
 type EventItem = {
   eventId: string;
@@ -167,20 +176,22 @@ export default function AssignEventSponsorModal({
             <label className="block text-xs font-semibold text-(--text-primary) mb-1">
               Select Event *
             </label>
-            <select
+            <Select
               value={selectedEventId}
-              onChange={(e) => setSelectedEventId(e.target.value)}
-              required
-              className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 px-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
+              onValueChange={setSelectedEventId}
             >
-              <option value="">{loadingEvents ? "Loading events..." : "Select an Event"}</option>
-              {Array.isArray(events) &&
-                events.map((ev) => (
-                  <option key={ev.eventId} value={ev.eventId}>
-                    {ev.title}
-                  </option>
-                ))}
-            </select>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder={loadingEvents ? "Loading events..." : "Select an Event"} />
+              </SelectTrigger>
+              <SelectContent>
+                {Array.isArray(events) &&
+                  events.map((ev) => (
+                    <SelectItem key={ev.eventId} value={ev.eventId}>
+                      {ev.title}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Tier Selection */}
@@ -188,18 +199,22 @@ export default function AssignEventSponsorModal({
             <label className="block text-xs font-semibold text-(--text-primary) mb-1">
               Sponsor Tier
             </label>
-            <select
-              value={tier}
-              onChange={(e) => setTier(e.target.value)}
-              className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 px-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
+            <Select
+              value={tier || "__none__"}
+              onValueChange={(val) => setTier(val === "__none__" ? "" : val)}
             >
-              <option value="">Select Tier (Optional)</option>
-              {SPONSOR_TIERS.map((t) => (
-                <option key={t} value={t}>
-                  {t.replace("_", " ")}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select Tier (Optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Select Tier (Optional)</SelectItem>
+                {SPONSOR_TIERS.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {t.replace("_", " ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Contact Person, Email & Phone Inputs */}
@@ -208,36 +223,33 @@ export default function AssignEventSponsorModal({
               <label className="block text-xs font-semibold text-(--text-primary) mb-1">
                 Contact Person
               </label>
-              <input
+              <Input
                 type="text"
                 value={contactPerson}
                 onChange={(e) => setContactPerson(e.target.value)}
                 placeholder="Name"
-                className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 px-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-(--text-primary) mb-1">
                 Email
               </label>
-              <input
+              <Input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="email@example.com"
-                className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 px-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-(--text-primary) mb-1">
                 Phone Number
               </label>
-              <input
+              <Input
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+8801..."
-                className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 px-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none"
               />
             </div>
           </div>
@@ -252,27 +264,27 @@ export default function AssignEventSponsorModal({
               onChange={(e) => setComment(e.target.value)}
               placeholder="Internal notes..."
               rows={2}
-              className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) py-2 px-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none resize-none"
+              className="w-full rounded-md border border-(--border-color) bg-(--card-bg) py-2 px-3 text-xs text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-none resize-none"
             />
           </div>
 
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-3 border-t border-(--border-color)">
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-(--text-secondary) hover:bg-(--stat-card-bg)"
+              className="rounded-xl px-4 py-2 text-xs font-semibold"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-(--btn-primary-bg) px-4 py-2 text-xs font-semibold text-(--btn-primary-text) shadow-sm hover:opacity-90 transition active:scale-95 disabled:opacity-50"
+              isLoading={submitting}
+              className="rounded-xl px-4 py-2 text-xs font-semibold"
             >
-              {submitting && <Loader2 size={14} className="animate-spin" />}
-              <span>Assign Event</span>
-            </button>
+              Assign Event
+            </Button>
           </div>
         </form>
       </div>

@@ -1,4 +1,7 @@
 "use client";
+import {
+  Input,
+} from "@/components/ui";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -96,13 +99,13 @@ export default function AddEditSarokModal({
             <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
               Category Code (e.g. 1002 or GA)
             </label>
-            <input
+            <Input
               type="text"
               placeholder="1002"
               value={formData.code}
               onChange={(e) => setFormData({ ...formData, code: e.target.value })}
               disabled={isEditMode} // এডিট মোডে কোড পরিবর্তন রেস্ট্রিক্টেড
-              className="w-full rounded-lg border border-(--border-color) bg-(--bg-app) px-3 py-2 text-xs font-mono text-(--text-primary) disabled:opacity-50"
+              className="bg-(--bg-app) font-mono"
               required
             />
           </div>
@@ -111,12 +114,12 @@ export default function AddEditSarokModal({
             <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
               Category Name (e.g. General Assembly)
             </label>
-            <input
+            <Input
               type="text"
               placeholder="General Assembly"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full rounded-lg border border-(--border-color) bg-(--bg-app) px-3 py-2 text-xs text-(--text-primary)"
+              className="bg-(--bg-app)"
               required
             />
           </div>
@@ -125,12 +128,12 @@ export default function AddEditSarokModal({
             <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
               Short Name (e.g. GA)
             </label>
-            <input
+            <Input
               type="text"
               placeholder="GA"
               value={formData.shortName}
               onChange={(e) => setFormData({ ...formData, shortName: e.target.value })}
-              className="w-full rounded-lg border border-(--border-color) bg-(--bg-app) px-3 py-2 text-xs font-mono text-(--text-primary)"
+              className="bg-(--bg-app) font-mono"
               required
             />
           </div>

@@ -2,6 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { UserCheck } from "lucide-react";
+import {
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+} from "@/components/ui";
 
 interface Category {
   id: string;
@@ -64,9 +73,12 @@ export default function NoticeEditor({
 
   return (
     <div className="max-w-4xl mx-auto bg-(--card-bg) border border-(--border-color) rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
-      <h3 className="text-sm font-bold text-(--text-primary) border-b border-(--border-color) pb-3">
-        Notice Details Configuration
-      </h3>
+      <div className="space-y-3">
+        <h3 className="text-sm font-bold text-(--text-primary)">
+          Notice Details Configuration
+        </h3>
+        <Separator />
+      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Sarok Category Select */}
@@ -74,19 +86,23 @@ export default function NoticeEditor({
           <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
             Sarok Category
           </label>
-          <select
+          <Select
             value={formData.shortName}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, shortName: e.target.value }))
+            onValueChange={(val) =>
+              setFormData((prev) => ({ ...prev, shortName: val }))
             }
-            className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) px-3 py-2.5 text-xs text-(--text-primary) outline-none focus:ring-2 focus:ring-(--focus-ring)"
           >
-            {categories.map((cat) => (
-              <option key={cat.id || cat.shortName} value={cat.shortName}>
-                {cat.name} ({cat.shortName})
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select Category" />
+            </SelectTrigger>
+            <SelectContent>
+              {categories.map((cat) => (
+                <SelectItem key={cat.id || cat.shortName} value={cat.shortName}>
+                  {cat.name} ({cat.shortName})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Notice Sequence Number Field */}
@@ -116,12 +132,11 @@ export default function NoticeEditor({
         <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
           Subject Title
         </label>
-        <input
+        <Input
           type="text"
           placeholder="e.g. Executive Committee Meeting Notice"
           value={formData.subject}
           onChange={(e) => setFormData((prev) => ({ ...prev, subject: e.target.value }))}
-          className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) px-3 py-2.5 text-xs text-(--text-primary) outline-none focus:ring-2 focus:ring-(--focus-ring)"
         />
       </div>
 
@@ -178,34 +193,38 @@ export default function NoticeEditor({
             <label className="block text-[11px] font-semibold mb-1 text-(--text-secondary)">
               Approval Authority Statement
             </label>
-            <input
+            <Input
               type="text"
               placeholder="e.g. With the approval of the President"
               value={formData.approvalText}
               onChange={(e) => setFormData((prev) => ({ ...prev, approvalText: e.target.value }))}
-              className="w-full rounded-xl border border-(--border-color) bg-(--card-bg) px-3 py-2 text-xs text-(--text-primary) outline-none focus:ring-2 focus:ring-(--focus-ring)"
             />
           </div>
         )}
       </div>
 
       {/* Dynamic Signatory Section */}
-      <div className="border-t border-(--border-color) pt-4 space-y-4">
+      <Separator />
+      <div className="space-y-4">
         <div>
           <label className="block text-xs font-semibold mb-1 text-(--text-secondary) flex items-center gap-1.5">
             <UserCheck size={14} className="text-emerald-600" /> Select Signatory Member (Active Committee)
           </label>
-          <select
-            value={formData.signatoryId} // ⭐️ বর্তমান সিলেক্টেড ইউজার আইডি বাইন্ড করা হলো
-            onChange={(e) => onMemberSelect(e.target.value)}
-            className="w-full rounded-xl border border-(--border-color) bg-(--bg-app) px-3 py-2.5 text-xs text-(--text-primary) outline-none focus:ring-2 focus:ring-(--focus-ring)"
+          <Select
+            value={formData.signatoryId}
+            onValueChange={(val) => onMemberSelect(val)}
           >
-            {committeeMembers.map((member) => (
-              <option key={member.userId} value={member.userId}>
-                {member.name} — {member.postTitle}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select Member" />
+            </SelectTrigger>
+            <SelectContent>
+              {committeeMembers.map((member) => (
+                <SelectItem key={member.userId} value={member.userId}>
+                  {member.name} — {member.postTitle}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
     </div>

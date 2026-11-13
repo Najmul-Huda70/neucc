@@ -1,7 +1,9 @@
+import {
+  SearchInput,
+} from "@/components/ui";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import GalleryClient from "@/components/public/gallery/GalleryClient";
-import SearchInput from "@/components/ui/SearchInput";
 import { getPublicGalleryImages } from "@/lib/services/gallery";
 
 export const metadata: Metadata = {

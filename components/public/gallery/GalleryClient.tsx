@@ -1,9 +1,12 @@
 "use client";
+import {
+  EmptyStateCard,
+  GalleryCard,
+  GalleryPreviewModal,
+  SourceGalleryImage,
+} from "@/components/ui";
 
 import { useState } from "react";
-import GalleryCard, { SourceGalleryImage } from "@/components/ui/card/GalleryCard";
-import GalleryPreviewModal from "@/components/ui/modal/GalleryPreviewModal";
-import EmptyStateCard from "@/components/ui/card/EmptyStateCard";
 
 type Props = {
   images: SourceGalleryImage[];

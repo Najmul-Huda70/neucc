@@ -11,6 +11,12 @@ import {
 } from "@/lib/validationSchema";
 import { useAuthRateLimit } from "@/lib/hooks/useAuthRateLimit";
 import AuthRateLimitBanner from "@/components/auth/AuthRateLimitBanner";
+import {
+  Badge,
+  Button,
+  Input,
+  Separator,
+} from "@/components/ui";
 
 export default function MembershipFormClient() {
   const router = useRouter();
@@ -479,28 +485,27 @@ export default function MembershipFormClient() {
               <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
                 Email Address
               </label>
-              <input
+              <Input
                 type="email"
                 name="email"
                 placeholder="student@neu.ac.bd"
                 disabled={loading || isBlocked}
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
             </div>
-            <button
+            <Button
               type="submit"
               disabled={loading || isBlocked}
-              className="w-full mt-2 py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md"
+              isLoading={loading}
+              className="w-full mt-2"
+              variant="primary"
             >
               {isBlocked && rateLimitCountdown !== null
                 ? `Wait ${formatCountdown(rateLimitCountdown)}`
-                : loading
-                ? "Sending OTP..."
                 : "Send Verification OTP"}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -533,7 +538,7 @@ export default function MembershipFormClient() {
                 </div>
               </div>
 
-              <input
+              <Input
                 type="text"
                 name="otp"
                 maxLength={6}
@@ -541,22 +546,22 @@ export default function MembershipFormClient() {
                 disabled={loading || otpTimer === 0 || isBlocked}
                 value={formData.otp}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm tracking-widest text-center font-bold text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
+                className="tracking-widest text-center font-bold"
                 required
               />
             </div>
 
-            <button
+            <Button
               type="submit"
               disabled={loading || otpTimer === 0 || isBlocked}
-              className="w-full py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md"
+              isLoading={loading}
+              className="w-full"
+              variant="primary"
             >
               {isBlocked && rateLimitCountdown !== null
                 ? `Wait ${formatCountdown(rateLimitCountdown)}`
-                : loading
-                ? "Verifying..."
                 : "Verify OTP Code"}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -589,11 +594,11 @@ export default function MembershipFormClient() {
               <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
                 Email Address (Verified ✓)
               </label>
-              <input
+              <Input
                 type="email"
                 value={formData.email}
                 disabled
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm opacity-60 cursor-not-allowed text-(--text-primary)"
+                className="opacity-60 cursor-not-allowed"
               />
             </div>
 
@@ -601,14 +606,13 @@ export default function MembershipFormClient() {
               <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
                 User ID / Student ID
               </label>
-              <input
+              <Input
                 type="text"
                 name="userId"
                 placeholder="e.g. 20221001"
                 disabled={loading || step3Timer === 0 || isBlocked}
                 value={formData.userId}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
             </div>
@@ -617,14 +621,13 @@ export default function MembershipFormClient() {
               <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
                 Full Name
               </label>
-              <input
+              <Input
                 type="text"
                 name="name"
                 placeholder="Enter your full name"
                 disabled={loading || step3Timer === 0 || isBlocked}
                 value={formData.name}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
             </div>
@@ -633,29 +636,28 @@ export default function MembershipFormClient() {
               <label className="block text-xs font-semibold mb-1 text-(--text-secondary)">
                 Academic Session (Format: YYYY-YY)
               </label>
-              <input
+              <Input
                 type="text"
                 name="session"
                 placeholder="e.g. 2022-23"
                 disabled={loading || step3Timer === 0 || isBlocked}
                 value={formData.session}
                 onChange={handleChange}
-                className="w-full rounded-sm border border-(--border-color) bg-(--bg-app) px-3.5 py-2.5 text-sm text-(--text-primary) focus:outline-hidden focus:ring-2 focus:ring-(--btn-primary-bg) disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
             </div>
 
-            <button
+            <Button
               type="submit"
               disabled={loading || step3Timer === 0 || isBlocked}
-              className="w-full mt-2 py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer shadow-md"
+              isLoading={loading}
+              className="w-full mt-2"
+              variant="primary"
             >
               {isBlocked && rateLimitCountdown !== null
                 ? `Wait ${formatCountdown(rateLimitCountdown)}`
-                : loading
-                ? "Submitting..."
                 : "Submit Registration"}
-            </button>
+            </Button>
 
             {/* Change Email Address button inside Step 3 */}
             <div className="w-full pt-2 text-xs font-semibold">
@@ -691,27 +693,31 @@ export default function MembershipFormClient() {
 
             {/* Application Summary Box */}
             <div className="text-left rounded-sm bg-(--bg-app) border border-(--border-color) p-4 space-y-2 text-xs">
-              <div className="flex justify-between items-center py-1 border-b border-(--border-color)">
+              <div className="flex justify-between items-center py-1">
                 <span className="text-(--text-secondary)">Full Name:</span>
                 <span className="font-semibold text-(--text-primary)">{formData.name}</span>
               </div>
-              <div className="flex justify-between items-center py-1 border-b border-(--border-color)">
+              <Separator />
+              <div className="flex justify-between items-center py-1">
                 <span className="text-(--text-secondary)">Student ID:</span>
                 <span className="font-mono font-semibold text-(--text-primary)">{formData.userId}</span>
               </div>
-              <div className="flex justify-between items-center py-1 border-b border-(--border-color)">
+              <Separator />
+              <div className="flex justify-between items-center py-1">
                 <span className="text-(--text-secondary)">Email Address:</span>
                 <span className="font-semibold text-(--text-primary)">{formData.email}</span>
               </div>
-              <div className="flex justify-between items-center py-1 border-b border-(--border-color)">
+              <Separator />
+              <div className="flex justify-between items-center py-1">
                 <span className="text-(--text-secondary)">Academic Session:</span>
                 <span className="font-semibold text-(--text-primary)">{formData.session}</span>
               </div>
+              <Separator />
               <div className="flex justify-between items-center py-1">
                 <span className="text-(--text-secondary)">Status:</span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                <Badge variant="warning">
                   Pending Approval
-                </span>
+                </Badge>
               </div>
             </div>
 
@@ -719,13 +725,14 @@ export default function MembershipFormClient() {
               We have sent a confirmation email to <strong>{formData.email}</strong>. Once an administrator approves your request, your login credentials will be emailed to you.
             </p>
 
-            <button
+            <Button
               type="button"
               onClick={() => router.push("/")}
-              className="w-full py-3 px-4 rounded-sm bg-(--btn-primary-bg) text-(--btn-primary-text) font-semibold text-xs hover:opacity-90 transition-all cursor-pointer shadow-md"
+              variant="primary"
+              className="w-full"
             >
               Go to Homepage
-            </button>
+            </Button>
           </div>
         )}
       </div>

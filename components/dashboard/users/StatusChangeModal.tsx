@@ -1,7 +1,14 @@
 "use client";
+import {
+  Modal,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui";
 
 import { useEffect, useState } from "react";
-import Modal from "@/components/ui/modal/Modal";
 
 export type StatusType = "ACTIVE" | "DEACTIVATED" | "CLOSED";
 
@@ -76,24 +83,28 @@ export default function StatusChangeModal({
           <label className="block text-xs font-semibold text-(--text-primary) mb-1.5">
             Select Status
           </label>
-          <select
+          <Select
             value={selectedStatus}
-            onChange={(e) => {
-              setSelectedStatus(e.target.value as StatusType);
+            onValueChange={(val) => {
+              setSelectedStatus(val as StatusType);
               setError(null);
             }}
-            className="w-full rounded-md border border-(--border-color) bg-(--bg-app) p-2.5 text-xs font-medium text-(--text-primary) focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
           >
-            <option value="ACTIVE" disabled={currentStatus === "ACTIVE"}>
-              ACTIVE {currentStatus === "ACTIVE" ? "(Current Status)" : ""}
-            </option>
-            <option value="DEACTIVATED" disabled={currentStatus === "DEACTIVATED"}>
-              DEACTIVATED {currentStatus === "DEACTIVATED" ? "(Current Status)" : ""}
-            </option>
-            <option value="CLOSED" disabled={currentStatus === "CLOSED"}>
-              CLOSED {currentStatus === "CLOSED" ? "(Current Status)" : ""}
-            </option>
-          </select>
+            <SelectTrigger className="w-full bg-(--bg-app)">
+              <SelectValue placeholder="Select status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ACTIVE" disabled={currentStatus === "ACTIVE"}>
+                ACTIVE {currentStatus === "ACTIVE" ? "(Current Status)" : ""}
+              </SelectItem>
+              <SelectItem value="DEACTIVATED" disabled={currentStatus === "DEACTIVATED"}>
+                DEACTIVATED {currentStatus === "DEACTIVATED" ? "(Current Status)" : ""}
+              </SelectItem>
+              <SelectItem value="CLOSED" disabled={currentStatus === "CLOSED"}>
+                CLOSED {currentStatus === "CLOSED" ? "(Current Status)" : ""}
+              </SelectItem>
+            </SelectContent>
+          </Select>
 
           {/* High-Contrast Single Border Status Explanation (No Double Border, rounded-md) */}
           {selectedStatus === "ACTIVE" && (

@@ -1,12 +1,15 @@
 "use client";
+import {
+  Button,
+} from "@/components/ui";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast, { Toaster } from "react-hot-toast";
 import { Download, Save, Eye, Edit3, FileText } from "lucide-react";
-import Button from "@/components/ui/Button";
 import NoticeEditor from "./NoticeEditor";
 import NoticePreview from "./NoticePreview";
+import PageHeader from "@/components/dashboard/PageHeader";
 
 interface Category {
   id: string;
@@ -197,56 +200,62 @@ export default function NoticeForm({ categories, committeeMembers, committeeYear
       <Toaster position="bottom-right" />
 
       {/* Header Title + Action Buttons */}
-      <div className="flex flex-row items-center justify-between gap-4 pb-4 whitespace-nowrap overflow-x-auto">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-(--text-primary) flex items-center gap-2">
+      <PageHeader
+        title={
+          <span className="inline-flex items-center gap-2">
             <FileText className="text-(--btn-primary-bg)" size={24} />
-            {isPreviewMode ? "Official Notice Preview" : "Create Notice"}
-          </h1>
-        </div>
+            <span>{isPreviewMode ? "Official Notice Preview" : "Create Notice"}</span>
+          </span>
+        }
+        breadcrumbs={[
+          { label: "Dashboard", href: "/dashboard" },
+          { label: "Notices", href: "/dashboard/notice" },
+          { label: "Create Notice" },
+        ]}
+        action={
+          <div className="flex items-center gap-2.5 shrink-0">
+            {isPreviewMode ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPreviewMode(false)}
+              >
+                <Edit3 size={15} /> Edit
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setIsPreviewMode(true)}
+              >
+                <Eye size={15} /> Preview
+              </Button>
+            )}
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          {isPreviewMode ? (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setIsPreviewMode(false)}
+              onClick={handleDownloadPdf}
+              isLoading={downloading}
             >
-              <Edit3 size={15} /> Edit
+              <Download size={15} /> Draft Download
             </Button>
-          ) : (
+
             <Button
               type="button"
-              variant="secondary"
+              variant="primary"
               size="sm"
-              onClick={() => setIsPreviewMode(true)}
+              onClick={handleSave}
+              isLoading={saving}
             >
-              <Eye size={15} /> Preview
+              <Save size={15} /> Save
             </Button>
-          )}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleDownloadPdf}
-            isLoading={downloading}
-          >
-            <Download size={15} /> Draft Download
-          </Button>
-
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={handleSave}
-            isLoading={saving}
-          >
-            <Save size={15} /> Save
-          </Button>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {/* CONDITIONAL VIEW SWITCHING */}
       {!isPreviewMode ? (

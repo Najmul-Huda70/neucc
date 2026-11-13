@@ -1,12 +1,18 @@
 "use client";
+import {
+  Button,
+  Empty,
+  EmptyDescription,
+  EmptyMedia,
+  EmptyTitle,
+  MemberCard,
+} from "@/components/ui";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Users } from "lucide-react";
 import PageHeader from "@/components/dashboard/PageHeader";
-import Button from "@/components/ui/Button";
-import MemberCard from "@/components/public/MemberCard";
 import { getPublicCommittees } from "@/lib/services/committees";
 import { Post } from "@/lib/types";
 
@@ -54,8 +60,7 @@ export default function DashboardCommitteeContent({
     router.push(`?${params.toString()}`, { scroll: false });
   };
 
-  // Pagination / Windowing for years (only when availableYears.length > 10)
-  const showPagination = availableYears.length > PAGE_SIZE;
+  // Pagination / Windowing for years (when availableYears.length > 10)
   const [startIndex, setStartIndex] = useState(0);
 
   // Keep window in sync when activeYear or availableYears changes
@@ -91,9 +96,9 @@ export default function DashboardCommitteeContent({
   };
 
   const hasPrev = startIndex > 0;
-  const hasNext = startIndex < availableYears.length - PAGE_SIZE;
+  const hasNext = startIndex + PAGE_SIZE < availableYears.length;
 
-  const visibleYears = showPagination
+  const visibleYears = availableYears.length > PAGE_SIZE
     ? availableYears.slice(startIndex, startIndex + PAGE_SIZE)
     : availableYears;
 
@@ -142,17 +147,15 @@ export default function DashboardCommitteeContent({
       {/* 2. Centered Year Selector Bar (Prev, Years, Next) */}
       {availableYears.length > 0 && (
         <div className="flex items-center justify-center gap-2 flex-wrap pb-2">
-          {showPagination && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handlePrevWindow}
-              disabled={!hasPrev}
-              className="text-xs font-semibold px-3 py-1.5"
-            >
-              <ChevronLeft size={14} className="mr-0.5 inline" /> Prev
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handlePrevWindow}
+            disabled={!hasPrev}
+            className="text-xs font-semibold px-3 py-1.5"
+          >
+            <ChevronLeft size={14} className="mr-0.5 inline" /> Prev
+          </Button>
 
           <div className="flex items-center gap-1.5 flex-wrap justify-center">
             {visibleYears.map((yr) => {
@@ -171,30 +174,30 @@ export default function DashboardCommitteeContent({
             })}
           </div>
 
-          {showPagination && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleNextWindow}
-              disabled={!hasNext}
-              className="text-xs font-semibold px-3 py-1.5"
-            >
-              Next <ChevronRight size={14} className="ml-0.5 inline" />
-            </Button>
-          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleNextWindow}
+            disabled={!hasNext}
+            className="text-xs font-semibold px-3 py-1.5"
+          >
+            Next <ChevronRight size={14} className="ml-0.5 inline" />
+          </Button>
         </div>
       )}
 
       {/* 3. Committee Members Grid */}
       {!currentCommittee || sortedPosts.length === 0 ? (
-        <div className="text-center p-16 border border-dashed border-(--border-color) rounded-3xl bg-(--card-bg) my-8">
-          <h3 className="text-base font-bold text-(--text-primary)">
-            No Committee Data Found
-          </h3>
-          <p className="text-xs text-(--text-muted) mt-1.5">
-            There are no members configured for {title} {activeYear ? `(${activeYear})` : ""}.
-          </p>
-        </div>
+        <Empty className="my-8 py-16 border border-dashed border-(--border-color) rounded-3xl bg-(--card-bg)">
+          <EmptyMedia variant="icon">
+            <Users className="h-6 w-6 text-(--text-muted)" />
+          </EmptyMedia>
+          <EmptyTitle>No Committee Data Found</EmptyTitle>
+          <EmptyDescription>
+            There are no members configured for {title}{" "}
+            {activeYear ? `(${activeYear})` : ""}.
+          </EmptyDescription>
+        </Empty>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pt-2">
           {sortedPosts.map((post) => (

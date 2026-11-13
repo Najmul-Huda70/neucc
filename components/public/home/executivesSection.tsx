@@ -1,8 +1,11 @@
+import {
+  Badge,
+  Button,
+  Card,
+  TitleDescription,
+} from "@/components/ui";
 import React from "react";
 import { Users, ArrowRight } from "lucide-react";
-import Card from "@/components/ui/card/Card";
-import Button from "@/components/ui/Button";
-import TitleDescription from "@/components/ui/TitleDescription";
 
 export default function ExecutivesSection() {
   return (
@@ -13,9 +16,14 @@ export default function ExecutivesSection() {
           className="text-center space-y-5 bg-gradient-to-b from-(--card-bg) to-(--bg-subtle) border border-(--border-color)"
         >
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-(--text-secondary)/10 text-(--text-secondary) text-xs font-semibold border border-(--text-secondary)/20">
-            <Users size={13} />
-            <span>Leadership & Committees</span>
+          <div className="flex justify-center">
+            <Badge
+              variant="outline"
+              className="gap-2 px-3 py-1 text-xs font-semibold rounded-full border-(--text-secondary)/20 bg-(--text-secondary)/10 text-(--text-secondary)"
+            >
+              <Users size={13} />
+              <span>Leadership & Committees</span>
+            </Badge>
           </div>
 
           {/* Title & Description using Reusable Component */}

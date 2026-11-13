@@ -1,4 +1,7 @@
 "use client";
+import {
+  Input,
+} from "@/components/ui";
 
 import React, { useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -74,7 +77,7 @@ export function StepSendOtp({
               className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2"
               style={{ color: "var(--text-secondary)" }}
             />
-            <input
+            <Input
               id="identifier"
               type="text"
               disabled={isLoading || isBlocked}
@@ -85,13 +88,11 @@ export function StepSendOtp({
                   clearError();
                 },
               })}
-              className="w-full py-2.5 pl-10 pr-3.5 rounded-sm border text-sm font-medium outline-none transition-all focus:ring-2 focus:ring-teal-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-10 pl-10 pr-3.5 text-sm font-medium bg-(--stat-card-bg) border-(--btn-secondary-border)"
               style={{
-                backgroundColor: "var(--stat-card-bg)",
-                color: "var(--text-primary)",
                 borderColor: errors.identifier
                   ? "#ef4444"
-                  : "var(--btn-secondary-border)",
+                  : undefined,
               }}
             />
           </div>

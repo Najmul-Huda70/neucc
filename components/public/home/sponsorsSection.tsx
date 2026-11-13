@@ -1,7 +1,10 @@
+import {
+  Button,
+  SectionHeader,
+  SponsorCard,
+  SponsorItem,
+} from "@/components/ui";
 import { ArrowRight } from "lucide-react";
-import Button from "@/components/ui/Button";
-import { SponsorCard, SponsorItem } from "@/components/ui/card";
-import SectionHeader from "@/components/ui/SectionHeader";
 
 interface SponsorsSectionProps {
   sponsors: SponsorItem[];

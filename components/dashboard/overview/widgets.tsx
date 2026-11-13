@@ -1,3 +1,6 @@
+import {
+  Button,
+} from "@/components/ui";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -15,7 +18,6 @@ import {
   getRecentGallery,
   getSponsorSnapshot,
 } from "@/lib/services/overview";
-import Button from "@/components/ui/Button";
 import {
   Badge,
   EmptyState,

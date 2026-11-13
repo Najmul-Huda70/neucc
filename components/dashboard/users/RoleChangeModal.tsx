@@ -1,7 +1,16 @@
 "use client";
+import {
+  Input,
+  Modal,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+} from "@/components/ui";
 
 import { useEffect, useState } from "react";
-import Modal from "@/components/ui/modal/Modal";
 import { Role } from "@/lib/types";
 import { UserRow } from "./table/UsersTable";
 
@@ -197,24 +206,28 @@ export default function RoleChangeModal({
           <label className="block text-xs font-semibold text-(--text-primary) mb-1.5">
             Select Role
           </label>
-          <select
+          <Select
             value={role}
-            onChange={(e) => {
-              setRole(e.target.value as Role);
+            onValueChange={(val) => {
+              setRole(val as Role);
               setError(null);
             }}
-            className="w-full rounded-md border border-(--border-color) bg-(--bg-app) text-(--text-primary) p-2.5 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
           >
-            <option value="MEMBER" disabled={currentRole === "MEMBER"}>
-              Member {currentRole === "MEMBER" ? "(Current Role)" : ""}
-            </option>
-            <option value="MODERATOR" disabled={currentRole === "MODERATOR"}>
-              Moderator {currentRole === "MODERATOR" ? "(Current Role)" : ""}
-            </option>
-            <option value="ADMIN" disabled={currentRole === "ADMIN"}>
-              Admin {currentRole === "ADMIN" ? "(Current Role)" : ""}
-            </option>
-          </select>
+            <SelectTrigger className="w-full bg-(--bg-app)">
+              <SelectValue placeholder="Select role" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="MEMBER" disabled={currentRole === "MEMBER"}>
+                Member {currentRole === "MEMBER" ? "(Current Role)" : ""}
+              </SelectItem>
+              <SelectItem value="MODERATOR" disabled={currentRole === "MODERATOR"}>
+                Moderator {currentRole === "MODERATOR" ? "(Current Role)" : ""}
+              </SelectItem>
+              <SelectItem value="ADMIN" disabled={currentRole === "ADMIN"}>
+                Admin {currentRole === "ADMIN" ? "(Current Role)" : ""}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Single Border Info & Assignment Box (No Double Border) */}
@@ -288,31 +301,35 @@ export default function RoleChangeModal({
             </div>
           )}
 
-          {/* Committee Post Linking (Separated by divider line, no double border) */}
+          {/* Committee Post Linking */}
           {needsNewAssignment && (
-            <div className="space-y-3 pt-2.5 border-t border-(--border-color)">
+            <div className="space-y-3 pt-1">
+              <Separator className="my-2.5" />
               <div>
                 <label className="block text-xs font-semibold text-(--text-primary) mb-1">
                   Committee
                 </label>
-                <select
+                <Select
                   value={selectedCommitteeKey}
-                  onChange={(e) => {
-                    setSelectedCommitteeKey(e.target.value);
+                  onValueChange={(val) => {
+                    setSelectedCommitteeKey(val);
                     setExistingPostTitle("");
                   }}
-                  className="w-full rounded-md border border-(--border-color) bg-(--card-bg) text-(--text-primary) p-2 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
                 >
-                  <option value="">Select a committee</option>
-                  {committees.map((c) => {
-                    const key = `${c.type}|${c.year}`;
-                    return (
-                      <option key={key} value={key}>
-                        {`The ${c.type} Committee-${c.year}`}
-                      </option>
-                    );
-                  })}
-                </select>
+                  <SelectTrigger className="w-full bg-(--card-bg)">
+                    <SelectValue placeholder="Select a committee" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {committees.map((c) => {
+                      const key = `${c.type}|${c.year}`;
+                      return (
+                        <SelectItem key={key} value={key}>
+                          {`The ${c.type} Committee-${c.year}`}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="flex items-center gap-4 text-xs font-medium text-(--text-primary) pt-0.5">
@@ -340,32 +357,34 @@ export default function RoleChangeModal({
 
               {postMode === "new" ? (
                 <div>
-                  <input
+                  <Input
                     type="text"
                     placeholder="e.g. Vice President"
                     value={newPostTitle}
                     onChange={(e) => setNewPostTitle(e.target.value)}
-                    className="w-full rounded-md border border-(--border-color) bg-(--card-bg) text-(--text-primary) p-2 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden"
                   />
                 </div>
               ) : (
                 <div>
-                  <select
+                  <Select
                     value={existingPostTitle}
-                    onChange={(e) => setExistingPostTitle(e.target.value)}
-                    className="w-full rounded-md border border-(--border-color) bg-(--card-bg) text-(--text-primary) p-2 text-xs font-medium focus:border-(--btn-primary-bg) focus:outline-hidden cursor-pointer"
+                    onValueChange={(val) => setExistingPostTitle(val)}
                   >
-                    <option value="">Select a post to reassign</option>
-                    {selectedCommittee?.posts?.map((p, idx) => {
-                      const currentUser =
-                        p.user_posts?.[0]?.user?.name || "Unassigned";
-                      return (
-                        <option key={idx} value={p.postTitle}>
-                          {p.postTitle} (currently: {currentUser})
-                        </option>
-                      );
-                    })}
-                  </select>
+                    <SelectTrigger className="w-full bg-(--card-bg)">
+                      <SelectValue placeholder="Select a post to reassign" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {selectedCommittee?.posts?.map((p, idx) => {
+                        const currentUser =
+                          p.user_posts?.[0]?.user?.name || "Unassigned";
+                        return (
+                          <SelectItem key={idx} value={p.postTitle}>
+                            {p.postTitle} (currently: {currentUser})
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
             </div>
