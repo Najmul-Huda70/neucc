@@ -10,6 +10,7 @@ export interface YearPaginationProps {
   onYearChange: (year: string) => void;
   pageSize?: number;
   className?: string;
+  disabled?: boolean;
 }
 
 export default function YearPagination({
@@ -18,6 +19,7 @@ export default function YearPagination({
   onYearChange,
   pageSize = 10,
   className = "",
+  disabled = false,
 }: YearPaginationProps) {
   const [startIndex, setStartIndex] = useState(0);
 
@@ -80,7 +82,7 @@ export default function YearPagination({
         variant="outline"
         size="sm"
         onClick={handlePrevWindow}
-        disabled={!hasPrev}
+        disabled={disabled || !hasPrev}
         aria-label="Previous years"
         className="text-xs font-semibold px-3 py-1.5"
       >
@@ -95,6 +97,7 @@ export default function YearPagination({
               key={yr}
               variant={isActive ? "primary" : "outline"}
               size="sm"
+              disabled={disabled}
               onClick={() => onYearChange(yr)}
               aria-label={`Year ${yr}`}
               aria-current={isActive ? "true" : undefined}
@@ -110,9 +113,48 @@ export default function YearPagination({
         variant="outline"
         size="sm"
         onClick={handleNextWindow}
-        disabled={!hasNext}
+        disabled={disabled || !hasNext}
         aria-label="Next years"
         className="text-xs font-semibold px-3 py-1.5"
+      >
+        Next <ChevronRight size={14} className="ml-0.5 inline" />
+      </Button>
+    </div>
+  );
+}
+
+export function YearPaginationSkeleton({ className = "" }: { className?: string }) {
+  return (
+    <div
+      role="navigation"
+      aria-label="Loading committee years"
+      className={`flex items-center justify-center gap-2 flex-wrap ${className}`}
+    >
+      <Button
+        variant="outline"
+        size="sm"
+        disabled
+        className="text-xs font-semibold px-3 py-1.5 opacity-60 pointer-events-none"
+      >
+        <ChevronLeft size={14} className="mr-0.5 inline" /> Prev
+      </Button>
+
+      <div className="flex items-center gap-1.5 flex-wrap justify-center">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className={`h-8 w-14 rounded-md bg-(--border-color)/40 animate-pulse min-w-[3.5rem] ${
+              i === 0 ? "bg-(--border-color)/70" : ""
+            }`}
+          />
+        ))}
+      </div>
+
+      <Button
+        variant="outline"
+        size="sm"
+        disabled
+        className="text-xs font-semibold px-3 py-1.5 opacity-60 pointer-events-none"
       >
         Next <ChevronRight size={14} className="ml-0.5 inline" />
       </Button>

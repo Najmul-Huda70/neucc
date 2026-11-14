@@ -55,7 +55,7 @@ export default async function DashboardCommitteeTypePage({
     <div className="space-y-6">
       <Suspense
         key={committeeType}
-        fallback={<DashboardCommitteeSkeleton />}
+        fallback={<DashboardCommitteeSkeleton committeeType={committeeType} />}
       >
         <AsyncDashboardCommitteeContent
           committeeType={committeeType}
