@@ -6,68 +6,71 @@ import EventFilterBar from "@/components/public/events/EventFilterBar";
 import EventGrid from "@/components/public/events/EventGrid";
 import { getPublicEvents } from "@/lib/services/events";
 import type { Metadata } from "next";
+
 export const metadata: Metadata = {
   title: "Events | NEU Computer Club",
-  description: "Explore all upcoming and past events organized by NEU Computer Club.",
+  description: "Explore all events organized by NEU Computer Club.",
 };
 
 type PageProps = {
-  searchParams: Promise<{ search?: string; type?: string; status?: string }>;
+  searchParams: Promise<{ search?: string; type?: string }>;
 };
 
 export default async function PublicEventsPage({ searchParams }: PageProps) {
   const resolvedParams = await searchParams;
   const searchQuery = resolvedParams.search || "";
   const selectedType = resolvedParams.type || "ALL";
-  const selectedStatus = resolvedParams.status || "ALL";
 
   return (
     <section className="mx-auto w-full max-w-7xl px-6 sm:px-8 space-y-8 pt-10 lg:pt-14">
-      {/* Search & Filter Bar */}
-      <EventFilterBar 
-        initialSearch={searchQuery} 
-        initialType={selectedType} 
-        initialStatus={selectedStatus} 
-      />
-
-      {/* Grid with Suspense */}
-      <Suspense key={`${searchQuery}-${selectedType}-${selectedStatus}`} fallback={<EventSkeleton />}>
-        <AsyncEventGrid search={searchQuery} type={selectedType} status={selectedStatus} />
+      <Suspense
+        key={`${searchQuery}-${selectedType}`}
+        fallback={<EventSkeleton />}
+      >
+        <AsyncEventSection search={searchQuery} type={selectedType} />
       </Suspense>
     </section>
   );
 }
 
-async function AsyncEventGrid({ search, type, status }: { search: string; type: string; status: string }) {
-  const { items: events } = await getPublicEvents({
-    page: 1,
-    pageSize: 100,
-    type: type === "ALL" ? undefined : (type as any),
-  });
+async function AsyncEventSection({
+  search,
+  type,
+}: {
+  search: string;
+  type: string;
+}) {
+  const { items: allEvents, typeCounts, total } = await getPublicEvents();
 
-  const now = new Date();
   const query = search.toLowerCase().trim();
 
-  // Search ebong Status filter local array er opor apply kora hocche
-  const filteredEvents = events.filter((event) => {
-    // 1. Search Query Match (Title, Type, etc.)
+  // In-memory instant search and type filtering over all initial events
+  const filteredEvents = allEvents.filter((event) => {
     const titleMatch = event.title?.toLowerCase().includes(query);
     const typeMatch = event.type?.toLowerCase().includes(query);
     const matchesSearch = !query || titleMatch || typeMatch;
 
-    // 2. Status Match (Null check সহ Safe Date Conversion)
-    const startDate = event.startDate ? new Date(event.startDate) : new Date();
-    const endDate = event.endDate ? new Date(event.endDate) : startDate;
+    const matchesType =
+      type === "ALL" ||
+      (type === "OTHER"
+        ? event.type === "OTHER" || event.type === "ELECTION"
+        : event.type === type);
 
-    let matchesStatus = true;
-    if (status === "UPCOMING") {
-      matchesStatus = startDate >= now || endDate >= now;
-    } else if (status === "PAST") {
-      matchesStatus = endDate < now;
-    }
-
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesType;
   });
 
-  return <EventGrid events={filteredEvents} selectedType={type} />;
+  return (
+    <>
+      {/* Search & Category Filter Bar with Live Counts */}
+      <EventFilterBar
+        initialSearch={search}
+        initialType={type}
+        typeCounts={typeCounts}
+        totalCount={total}
+      />
+
+      {/* Unified Continuous Virtualized Grid without category splitting */}
+      <EventGrid events={filteredEvents} isDashboard={false} />
+    </>
+  );
 }
