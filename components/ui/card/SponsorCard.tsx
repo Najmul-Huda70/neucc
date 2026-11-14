@@ -35,7 +35,7 @@ export default function SponsorCard({ sponsor, className = "" }: SponsorCardProp
             src={sponsor.logoUrl}
             alt={sponsor.name}
             fill
-            unoptimized
+            sizes="192px"
             className="object-contain filter grayscale group-hover:grayscale-0 transition-all duration-300"
           />
         ) : (

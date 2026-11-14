@@ -134,3 +134,6 @@ export { default as ErrorState } from "./ErrorState";
 export { default as NotFoundCard } from "./NotFoundCard";
 export { default as SectionHeader } from "./SectionHeader";
 export { default as TitleDescription } from "./TitleDescription";
+export { default as YearPagination } from "./YearPagination";
+export { default as YearSelector } from "./YearPagination";
+export type { YearPaginationProps } from "./YearPagination";

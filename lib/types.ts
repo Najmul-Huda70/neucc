@@ -45,12 +45,12 @@ export type UserDetail = Partial<AuthUser>;
 
 export interface UserPost extends Partial<WithStatus>, Partial<Timestamps> {
   user: UserDetail;
-  priority?: number;
 }
 
-export interface Post extends WithStatus {
+export interface Post {
   postId: string;
   postTitle: string;
+  priority?: number;
   user_posts: UserPost[];
 }
 

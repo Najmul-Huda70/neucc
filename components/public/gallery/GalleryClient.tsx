@@ -1,12 +1,18 @@
 "use client";
+
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import {
   EmptyStateCard,
   GalleryCard,
-  GalleryPreviewModal,
   SourceGalleryImage,
 } from "@/components/ui";
 
-import { useState } from "react";
+// Dynamically import the heavy lightbox preview modal to prune public bundle
+const GalleryPreviewModal = dynamic(
+  () => import("@/components/ui/modal/GalleryPreviewModal"),
+  { ssr: false }
+);
 
 type Props = {
   images: SourceGalleryImage[];
@@ -37,19 +43,22 @@ export default function GalleryClient({ images, searchQuery = "" }: Props) {
           <GalleryCard
             key={img.galleryId}
             image={img}
+            priority={idx < 3}
             onClick={() => setSelectedIndex(idx)}
           />
         ))}
       </div>
 
-      {/* Enhanced Full Lightbox Modal */}
-      <GalleryPreviewModal
-        isOpen={selectedIndex !== null}
-        onClose={() => setSelectedIndex(null)}
-        images={images}
-        currentIndex={selectedIndex ?? 0}
-        onIndexChange={(newIndex) => setSelectedIndex(newIndex)}
-      />
+      {/* Enhanced Full Lightbox Modal (Loaded on-demand only when an image is clicked) */}
+      {selectedIndex !== null && (
+        <GalleryPreviewModal
+          isOpen={selectedIndex !== null}
+          onClose={() => setSelectedIndex(null)}
+          images={images}
+          currentIndex={selectedIndex}
+          onIndexChange={(newIndex) => setSelectedIndex(newIndex)}
+        />
+      )}
     </div>
   );
 }

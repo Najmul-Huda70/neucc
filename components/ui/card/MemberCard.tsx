@@ -1,13 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
+import Image from "next/image";
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   Badge,
-  Button,
-  DeleteConfirmationModal,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -25,12 +22,23 @@ import {
   UserX,
 } from "lucide-react";
 import { Post, Role } from "@/lib/types";
-import AssignReplaceMemberModal from "@/components/dashboard/committee/AssignReplaceMemberModal";
+
+// Dynamic imports to remove heavy admin dialogs from public client bundle
+const AssignReplaceMemberModal = dynamic(
+  () => import("@/components/dashboard/committee/AssignReplaceMemberModal"),
+  { ssr: false }
+);
+
+const DeleteConfirmationModal = dynamic(
+  () => import("@/components/ui/modal/DeleteConfirmationModal"),
+  { ssr: false }
+);
 
 export interface MemberCardProps {
   post: Post;
   role?: Role | string;
   committeeId?: string;
+  priority?: boolean;
   onSuccess?: () => void;
   onDeleteSuccess?: () => void;
 }
@@ -39,6 +47,7 @@ export default function MemberCard({
   post,
   role,
   committeeId,
+  priority = false,
   onSuccess,
   onDeleteSuccess,
 }: MemberCardProps) {
@@ -77,7 +86,7 @@ export default function MemberCard({
 
   return (
     <>
-      <div className="group relative flex flex-col w-full max-w-xs h-90 mx-auto overflow-hidden rounded-lg border border-(--border-color) bg-(--card-bg) shadow-2xs hover:shadow-md hover:border-(--btn-primary-bg)/40 transition-all duration-200">
+      <div className="group relative flex flex-col w-full max-w-xs h-[360px] mx-auto overflow-hidden rounded-lg border border-(--border-color) bg-(--card-bg) shadow-2xs hover:shadow-md hover:border-(--btn-primary-bg)/40 transition-all duration-200">
         {/* Admin 3-Dot Action Dropdown (Shows on card hover with no bg/border/shadow) */}
         {isAdmin && committeeId && (
           <div className="absolute top-2.5 right-2.5 z-20">
@@ -138,23 +147,25 @@ export default function MemberCard({
           </div>
         )}
 
-        {/* 1. Image Container: Takes all remaining space */}
+        {/* 1. Image Container: Fixed aspect ratio & reserved space to eliminate CLS */}
         <div className="relative flex-1 min-h-0 w-full overflow-hidden bg-(--stat-card-bg)">
           {isAssigned ? (
-            <Avatar className="h-full w-full rounded-none">
-              {assignedUser?.image && (
-                <AvatarImage
-                  src={assignedUser.image}
-                  alt={name || ""}
-                  className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                />
-              )}
-              <AvatarFallback className="flex h-full w-full items-center justify-center bg-(--stat-card-bg) select-none">
+            assignedUser?.image ? (
+              <Image
+                src={assignedUser.image}
+                alt={name || "Committee Member"}
+                fill
+                priority={priority}
+                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 280px"
+                className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-(--stat-card-bg) select-none">
                 <div className="flex h-20 w-20 items-center justify-center rounded-full bg-(--card-bg) border border-(--border-color) text-(--text-muted) shadow-inner">
                   <User className="h-10 w-10 stroke-[1.75]" />
                 </div>
-              </AvatarFallback>
-            </Avatar>
+              </div>
+            )
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center bg-(--stat-card-bg)/60 select-none p-4 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-(--card-bg) border border-dashed border-(--border-color) text-(--text-muted) mb-2">
@@ -203,8 +214,8 @@ export default function MemberCard({
         </div>
       </div>
 
-      {/* Assign / Replace Member Modal */}
-      {isAdmin && committeeId && (
+      {/* Assign / Replace Member Modal - Loaded strictly on demand for Admins */}
+      {isAdmin && committeeId && isAssignReplaceModalOpen && (
         <AssignReplaceMemberModal
           isOpen={isAssignReplaceModalOpen}
           onClose={() => setIsAssignReplaceModalOpen(false)}
@@ -225,8 +236,8 @@ export default function MemberCard({
         />
       )}
 
-      {/* Delete / Remove Confirmation Modal */}
-      {isAdmin && committeeId && (
+      {/* Delete / Remove Confirmation Modal - Loaded strictly on demand for Admins */}
+      {isAdmin && committeeId && isDeleteModalOpen && (
         <DeleteConfirmationModal
           isOpen={isDeleteModalOpen}
           onClose={() => setIsDeleteModalOpen(false)}

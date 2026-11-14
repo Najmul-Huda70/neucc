@@ -81,7 +81,7 @@ export default function GallerySection({ images }: GallerySectionProps) {
                       alt={cardTitle}
                       fill
                       className="object-cover transition-transform duration-300 group-hover:scale-105"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      sizes="(max-width: 640px) 256px, 320px"
                     />
                   </Card>
                 );
@@ -116,7 +116,7 @@ export default function GallerySection({ images }: GallerySectionProps) {
                         alt={cardTitle}
                         fill
                         className="object-cover transition-transform duration-300 group-hover:scale-105"
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        sizes="(max-width: 640px) 256px, 320px"
                       />
                     </Card>
                   );

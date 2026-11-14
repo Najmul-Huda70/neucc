@@ -30,7 +30,6 @@ function SponsorTile({ item }: { item: PublicEventSponsor }) {
             alt={sponsor.name}
             width={160}
             height={56}
-            unoptimized
             className="max-h-12 w-auto max-w-full object-contain"
           />
         ) : (

@@ -40,21 +40,29 @@ export default async function Home() {
         yearsActive={stats.yearsActive}
         sponsors={stats.sponsorsCount}
       />
-      <Suspense fallback={<div>Loading Leadership Messages...</div>}>
+      <Suspense fallback={<SectionSkeleton heightClass="h-[360px]" />}>
         <AsyncLeadershipContent />
       </Suspense>
-      <Suspense fallback={<div>Loading Recent Events...</div>}>
+      <Suspense fallback={<SectionSkeleton heightClass="h-[420px]" />}>
         <AsyncRecentEvents />
       </Suspense>
-      <Suspense fallback={<div>Loading Gallery...</div>}>
+      <Suspense fallback={<SectionSkeleton heightClass="h-[300px]" />}>
         <AsyncGallerySection />
       </Suspense>
-      <Suspense fallback={<div>Loading Sponsors...</div>}>
+      <Suspense fallback={<SectionSkeleton heightClass="h-[180px]" />}>
         <AsyncSponsorsSection />
       </Suspense>
       <ExecutivesSection />
       <JoinCTA />
     </>
+  );
+}
+
+function SectionSkeleton({ heightClass = "h-96" }: { heightClass?: string }) {
+  return (
+    <div className="mx-auto w-full max-w-7xl px-6 sm:px-8 py-6">
+      <div className={`w-full ${heightClass} rounded-2xl bg-(--card-bg)/30 border border-(--border-color)/40 animate-pulse`} />
+    </div>
   );
 }
 

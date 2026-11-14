@@ -12,10 +12,10 @@ export async function GET() {
         year: true,
         status: true,
         posts: {
-          orderBy: { createdAt: "asc" },
+          orderBy: { priority: "asc" },
           select: {
             postTitle: true,
-            status: true,
+            priority: true,
             user_posts: {
               select: {
                 user: {

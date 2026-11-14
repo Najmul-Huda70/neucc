@@ -83,23 +83,17 @@ export default function EventHeader({
     <header className="relative isolate aspect-[2.2/1] min-h-[320px] w-full overflow-hidden bg-[#2d2926] border-b border-[#d9d5cc] sm:min-h-[420px]">
       {/* Background Banner */}
       {detailBannerUrl ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: isImageLoaded ? 0.95 : 0 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          className="absolute inset-0 -z-20 h-full w-full"
-        >
+        <div className="absolute inset-0 -z-20 h-full w-full">
           <Image
             src={detailBannerUrl}
             alt={title}
             fill
             priority
-            unoptimized
             sizes="(max-width: 1280px) 100vw, 1280px"
-            className="object-cover"
+            className="object-cover opacity-95"
             onLoad={() => setIsImageLoaded(true)}
           />
-        </motion.div>
+        </div>
       ) : (
         <div className="absolute inset-0 -z-20 bg-gradient-to-br from-[#1a1918] to-[#3a3530]" />
       )}

@@ -34,6 +34,7 @@ export interface GalleryCardProps {
   aspectRatio?: "4/3" | "2.25/1";
   showActions?: boolean;
   showVisibilityBadge?: boolean;
+  priority?: boolean;
   onEdit?: (image: SourceGalleryImage) => void;
   onDelete?: (image: SourceGalleryImage) => void;
   className?: string;
@@ -45,6 +46,7 @@ export default function GalleryCard({
   aspectRatio = "4/3",
   showActions,
   showVisibilityBadge,
+  priority = false,
   onEdit,
   onDelete,
   className = "",
@@ -74,7 +76,7 @@ export default function GalleryCard({
                 src={image.imageUrl}
                 alt={cardTitle}
                 fill
-                unoptimized
+                priority={priority}
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               />

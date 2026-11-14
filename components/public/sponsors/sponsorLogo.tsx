@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { getInitials } from "./sponsors-hero.utils";
 
 type SponsorLogoProps = {
@@ -10,6 +11,8 @@ type SponsorLogoProps = {
   fallbackClassName?: string;
   /** What to show when there is no logo (or it fails to load). */
   fallback?: "initials" | "name";
+  width?: number;
+  height?: number;
 };
 
 // Tiny client island: only needed so a broken logo URL falls back to initials.
@@ -19,6 +22,8 @@ export default function SponsorLogo({
   className = "",
   fallbackClassName = "size-14 rounded-xl text-lg",
   fallback = "initials",
+  width = 56,
+  height = 56,
 }: SponsorLogoProps) {
   const [failed, setFailed] = useState(false);
 
@@ -41,11 +46,12 @@ export default function SponsorLogo({
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- sponsor logos come from arbitrary hosts
-    <img
+    <Image
       src={src}
       alt={`${name} logo`}
-      loading="lazy"
+      width={width}
+      height={height}
+      unoptimized
       onError={() => setFailed(true)}
       className={`object-contain ${className}`}
     />

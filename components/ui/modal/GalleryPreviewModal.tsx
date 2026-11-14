@@ -179,7 +179,6 @@ export default function GalleryPreviewModal({
             alt={titleText}
             fill
             priority
-            unoptimized
             className="object-contain transition-all duration-300 p-2"
             sizes="(max-width: 1024px) 100vw, 85vw"
           />

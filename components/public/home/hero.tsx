@@ -56,7 +56,7 @@ export default function HeroSlider({ initialSlides }: Props) {
   return (
     <section className="relative w-full bg-(--bg-app) overflow-hidden select-none">
       <div className="relative w-full aspect-[2.2/1] min-h-[350px] max-h-[750px] flex items-center justify-center">
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
             key={current.galleryId}
             initial={{ opacity: 0, scale: 1.05 }}

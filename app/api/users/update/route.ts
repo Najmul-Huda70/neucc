@@ -120,7 +120,6 @@ export async function PATCH(req: Request) {
               postId: randomUUID(),
               postTitle: newPostTitle,
               committeeId,
-              status: Status.ACTIVE,
             },
           });
           targetPostId = newPost.postId;

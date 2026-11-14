@@ -159,10 +159,10 @@ export async function getDashboardUsers(
             select: {
               postId: true,
               committeeId: true,
+              status: true,
               post: {
                 select: {
                   postTitle: true,
-                  status: true,
                 },
               },
               committee: {
@@ -187,7 +187,7 @@ export async function getDashboardUsers(
       createdAt: u.createdAt.toISOString(),
       updatedAt: u.updatedAt.toISOString(),
       user_posts: u.user_posts
-        .filter((up) => up.post && up.post.status === "ACTIVE")
+        .filter((up) => up.post && up.status === "ACTIVE")
         .map((up) => ({
           postId: up.postId,
           committeeId: up.committeeId,

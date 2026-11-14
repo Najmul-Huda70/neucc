@@ -6,12 +6,13 @@ import {
   EmptyMedia,
   EmptyTitle,
   MemberCard,
+  YearPagination,
 } from "@/components/ui";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Plus, Users } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import PageHeader from "@/components/dashboard/PageHeader";
 import { getPublicCommittees } from "@/lib/services/committees";
 import { Post } from "@/lib/types";
@@ -21,8 +22,6 @@ interface DashboardCommitteeContentProps {
   initialCommittees: Awaited<ReturnType<typeof getPublicCommittees>>;
   initialYear?: string;
 }
-
-const PAGE_SIZE = 10;
 
 export default function DashboardCommitteeContent({
   committeeType,
@@ -60,48 +59,6 @@ export default function DashboardCommitteeContent({
     router.push(`?${params.toString()}`, { scroll: false });
   };
 
-  // Pagination / Windowing for years (when availableYears.length > 10)
-  const [startIndex, setStartIndex] = useState(0);
-
-  // Keep window in sync when activeYear or availableYears changes
-  useEffect(() => {
-    if (availableYears.length <= PAGE_SIZE) {
-      setStartIndex(0);
-      return;
-    }
-    const idx = availableYears.indexOf(activeYear);
-    if (idx !== -1) {
-      setStartIndex((currentStart) => {
-        if (idx >= currentStart && idx < currentStart + PAGE_SIZE) {
-          return currentStart;
-        }
-        const maxStart = Math.max(0, availableYears.length - PAGE_SIZE);
-        return Math.min(Math.max(0, Math.floor(idx / PAGE_SIZE) * PAGE_SIZE), maxStart);
-      });
-    }
-  }, [activeYear, availableYears]);
-
-  // Click Previous: show previous 10 years, if not enough, clamp to first 10
-  const handlePrevWindow = () => {
-    setStartIndex((prev) => Math.max(0, prev - PAGE_SIZE));
-  };
-
-  // Click Next: show next 10 years, if not enough, clamp to last 10
-  const handleNextWindow = () => {
-    setStartIndex((prev) => {
-      const nextIndex = prev + PAGE_SIZE;
-      const maxIndex = Math.max(0, availableYears.length - PAGE_SIZE);
-      return Math.min(nextIndex, maxIndex);
-    });
-  };
-
-  const hasPrev = startIndex > 0;
-  const hasNext = startIndex + PAGE_SIZE < availableYears.length;
-
-  const visibleYears = availableYears.length > PAGE_SIZE
-    ? availableYears.slice(startIndex, startIndex + PAGE_SIZE)
-    : availableYears;
-
   // 4. Find active committee
   const currentCommittee = typeCommittees.find(
     (c) => String(c.year) === activeYear
@@ -110,8 +67,8 @@ export default function DashboardCommitteeContent({
   // 5. Sort posts by priority ascending
   const posts = (currentCommittee?.posts as unknown as Post[]) || [];
   const sortedPosts = [...posts].sort((a, b) => {
-    const priorityA = a.user_posts?.[0]?.priority ?? 999;
-    const priorityB = b.user_posts?.[0]?.priority ?? 999;
+    const priorityA = a.priority ?? 999;
+    const priorityB = b.priority ?? 999;
     return priorityA - priorityB;
   });
 
@@ -145,46 +102,12 @@ export default function DashboardCommitteeContent({
       />
 
       {/* 2. Centered Year Selector Bar (Prev, Years, Next) */}
-      {availableYears.length > 0 && (
-        <div className="flex items-center justify-center gap-2 flex-wrap pb-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handlePrevWindow}
-            disabled={!hasPrev}
-            className="text-xs font-semibold px-3 py-1.5"
-          >
-            <ChevronLeft size={14} className="mr-0.5 inline" /> Prev
-          </Button>
-
-          <div className="flex items-center gap-1.5 flex-wrap justify-center">
-            {visibleYears.map((yr) => {
-              const isActive = activeYear === yr;
-              return (
-                <Button
-                  key={yr}
-                  variant={isActive ? "primary" : "outline"}
-                  size="sm"
-                  onClick={() => handleYearChange(yr)}
-                  className="text-xs font-bold px-3.5 py-1.5 min-w-[3.5rem]"
-                >
-                  {yr}
-                </Button>
-              );
-            })}
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleNextWindow}
-            disabled={!hasNext}
-            className="text-xs font-semibold px-3 py-1.5"
-          >
-            Next <ChevronRight size={14} className="ml-0.5 inline" />
-          </Button>
-        </div>
-      )}
+      <YearPagination
+        availableYears={availableYears}
+        activeYear={activeYear}
+        onYearChange={handleYearChange}
+        className="pb-2"
+      />
 
       {/* 3. Committee Members Grid */}
       {!currentCommittee || sortedPosts.length === 0 ? (

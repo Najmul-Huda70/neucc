@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import React, { useState } from "react";
+import Image from "next/image";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -21,25 +22,30 @@ export function UserAvatar({
   iconClassName,
   alt,
 }: UserAvatarProps) {
+  const [hasError, setHasError] = useState(false);
   const displayName = name?.trim() || "User";
 
   return (
     <Avatar
       className={cn(
-        "shrink-0 select-none bg-(--stat-card-bg) border border-(--border-color)",
+        "relative shrink-0 select-none overflow-hidden bg-(--stat-card-bg) border border-(--border-color)",
         className
       )}
     >
-      {image && (
-        <AvatarImage
+      {image && !hasError ? (
+        <Image
           src={image}
           alt={alt || displayName}
-          className="h-full w-full object-cover"
+          fill
+          sizes="96px"
+          className="object-cover"
+          onError={() => setHasError(true)}
         />
+      ) : (
+        <AvatarFallback className="flex h-full w-full items-center justify-center bg-(--stat-card-bg) text-(--text-muted)">
+          <User className={cn("h-[52%] w-[52%] stroke-[2]", iconClassName)} />
+        </AvatarFallback>
       )}
-      <AvatarFallback className="flex h-full w-full items-center justify-center bg-(--stat-card-bg) text-(--text-muted)">
-        <User className={cn("h-[52%] w-[52%] stroke-[2]", iconClassName)} />
-      </AvatarFallback>
     </Avatar>
   );
 }

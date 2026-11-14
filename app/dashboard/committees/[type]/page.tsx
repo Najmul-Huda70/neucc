@@ -70,7 +70,7 @@ async function AsyncDashboardCommitteeContent({
   committeeType: "EXECUTIVE" | "ELECTION";
   initialYear: string;
 }) {
-  const committees = await getPublicCommittees();
+  const committees = await getPublicCommittees(committeeType);
 
   return (
     <DashboardCommitteeContent

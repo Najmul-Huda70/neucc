@@ -1,12 +1,16 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublicCommittees } from "@/lib/services/committees";
+import { getPublicCommittees, getCommitteeYears } from "@/lib/services/committees";
 import CommitteePageContent, {
   CommitteePageSkeleton,
 } from "@/components/public/committees/CommitteePageContent";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
+
+export function generateStaticParams() {
+  return [{ type: "executive" }, { type: "election" }];
+}
 
 type PageProps = {
   params: Promise<{ type: string }>;
@@ -58,10 +62,23 @@ export default async function CommitteeTypePage({
   const committeeType = rawType === "election" ? "ELECTION" : "EXECUTIVE";
   const selectedYear = resolvedSearchParams.year || "";
 
+  const title =
+    committeeType === "EXECUTIVE"
+      ? "Executive Committee"
+      : "Election Committee";
+
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 lg:pt-14">
+    <main className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 lg:pt-14 space-y-8">
+      {/* Fixed top title (Static, pure text without any animation or flicker) */}
+      <div className="flex flex-col items-center justify-center text-center">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-(--text-primary)">
+          {title}
+        </h1>
+      </div>
+
+      {/* Dynamic Content Suspense: Only triggers when switching committee type */}
       <Suspense
-        key={`${committeeType}-${selectedYear}`}
+        key={committeeType}
         fallback={<CommitteePageSkeleton />}
       >
         <AsyncCommitteeContent
@@ -80,13 +97,36 @@ async function AsyncCommitteeContent({
   committeeType: "EXECUTIVE" | "ELECTION";
   initialYear: string;
 }) {
-  const committees = await getPublicCommittees();
+  const PAGE_SIZE = 10;
+  const allYears = await getCommitteeYears(committeeType);
+
+  // Determine active target year and which 10-year chunk (page) it belongs to
+  const targetYear =
+    initialYear && allYears.includes(initialYear)
+      ? initialYear
+      : allYears[0] || "";
+
+  let page = 1;
+  if (targetYear) {
+    const yearIndex = allYears.indexOf(targetYear);
+    if (yearIndex !== -1) {
+      page = Math.floor(yearIndex / PAGE_SIZE) + 1;
+    }
+  }
+
+  // Fetch only this 10-year chunk from the database
+  const committees = await getPublicCommittees({
+    type: committeeType,
+    page,
+    limit: PAGE_SIZE,
+  });
 
   return (
     <CommitteePageContent
       committeeType={committeeType}
+      allYears={allYears}
       initialCommittees={committees}
-      initialYear={initialYear}
+      initialYear={targetYear}
     />
   );
 }
