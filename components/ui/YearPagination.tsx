@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "./Button";
 
 export interface YearPaginationProps {
@@ -20,7 +19,6 @@ export default function YearPagination({
   pageSize = 10,
   className = "",
 }: YearPaginationProps) {
-  const shouldReduceMotion = useReducedMotion();
   const [startIndex, setStartIndex] = useState(0);
 
   // Keep window in sync when activeYear or availableYears changes
@@ -73,24 +71,23 @@ export default function YearPagination({
       : availableYears;
 
   return (
-    <div className={`flex items-center justify-center gap-2 flex-wrap ${className}`}>
+    <div
+      role="navigation"
+      aria-label="Committee Years Pagination"
+      className={`flex items-center justify-center gap-2 flex-wrap ${className}`}
+    >
       <Button
         variant="outline"
         size="sm"
         onClick={handlePrevWindow}
         disabled={!hasPrev}
+        aria-label="Previous years"
         className="text-xs font-semibold px-3 py-1.5"
       >
         <ChevronLeft size={14} className="mr-0.5 inline" /> Prev
       </Button>
 
-      <motion.div
-        key={startIndex}
-        initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0.7 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2 }}
-        className="flex items-center gap-1.5 flex-wrap justify-center"
-      >
+      <div className="flex items-center gap-1.5 flex-wrap justify-center">
         {visibleYears.map((yr) => {
           const isActive = activeYear === yr;
           return (
@@ -99,19 +96,22 @@ export default function YearPagination({
               variant={isActive ? "primary" : "outline"}
               size="sm"
               onClick={() => onYearChange(yr)}
+              aria-label={`Year ${yr}`}
+              aria-current={isActive ? "true" : undefined}
               className="text-xs font-bold px-3.5 py-1.5 min-w-[3.5rem] transition-all duration-200"
             >
               {yr}
             </Button>
           );
         })}
-      </motion.div>
+      </div>
 
       <Button
         variant="outline"
         size="sm"
         onClick={handleNextWindow}
         disabled={!hasNext}
+        aria-label="Next years"
         className="text-xs font-semibold px-3 py-1.5"
       >
         Next <ChevronRight size={14} className="ml-0.5 inline" />

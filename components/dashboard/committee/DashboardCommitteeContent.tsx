@@ -21,12 +21,14 @@ interface DashboardCommitteeContentProps {
   committeeType: "EXECUTIVE" | "ELECTION";
   initialCommittees: Awaited<ReturnType<typeof getPublicCommittees>>;
   initialYear?: string;
+  totalCount?: number;
 }
 
 export default function DashboardCommitteeContent({
   committeeType,
   initialCommittees,
   initialYear = "",
+  totalCount,
 }: DashboardCommitteeContentProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -87,7 +89,14 @@ export default function DashboardCommitteeContent({
     <div className="space-y-8">
       {/* 1. Page Header (Breadcrumbs, Title, Create Committee Primary Button - NO search/filter) */}
       <PageHeader
-        title={title}
+        title={
+          <span className="inline-flex items-center gap-2.5">
+            <span>{title}</span>
+            <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs sm:text-sm font-semibold rounded-full bg-(--stat-card-bg) text-(--text-secondary) border border-(--border-color) shadow-2xs">
+              {totalCount ?? availableYears.length}
+            </span>
+          </span>
+        }
         breadcrumbs={breadcrumbs}
         action={
           <Button

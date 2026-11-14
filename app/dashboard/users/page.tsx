@@ -53,8 +53,9 @@ export default async function UsersPage({ searchParams }: PageProps) {
         <div className="space-y-6">
           <PageHeader
             title={
-              <span className="inline-flex items-center gap-2">
+              <span className="inline-flex items-center gap-2.5">
                 <span>Users</span>
+                <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs sm:text-sm font-semibold rounded-full bg-(--stat-card-bg) text-(--text-secondary) border border-(--border-color) shadow-2xs animate-pulse min-w-[2rem] h-6" />
                 <Link
                   href="/dashboard/users"
                   className="p-1.5 rounded-md text-(--text-muted) hover:text-(--text-primary) hover:bg-(--stat-card-bg) transition-colors inline-flex items-center justify-center"
@@ -126,9 +127,11 @@ async function AsyncUsersContent({
     <div className="space-y-6">
       <PageHeader
         title={
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex items-center gap-2.5">
             <span>Users</span>
-            <span className="text-sm text-gray-400">({result.total})</span>
+            <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs sm:text-sm font-semibold rounded-full bg-(--stat-card-bg) text-(--text-secondary) border border-(--border-color) shadow-2xs">
+              {result.total}
+            </span>
             <Link
               href="/dashboard/users"
               className="p-1.5 rounded-md text-(--text-muted) hover:text-(--text-primary) hover:bg-(--stat-card-bg) transition-colors inline-flex items-center justify-center"

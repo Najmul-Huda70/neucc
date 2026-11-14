@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
 import { getPublicCommittees } from "@/lib/services/committees";
 import DashboardCommitteeContent, {
   DashboardCommitteeSkeleton,
@@ -70,13 +71,19 @@ async function AsyncDashboardCommitteeContent({
   committeeType: "EXECUTIVE" | "ELECTION";
   initialYear: string;
 }) {
-  const committees = await getPublicCommittees(committeeType);
+  const [committees, totalCount] = await Promise.all([
+    getPublicCommittees(committeeType),
+    prisma.committee.count({
+      where: { type: committeeType },
+    }),
+  ]);
 
   return (
     <DashboardCommitteeContent
       committeeType={committeeType}
       initialCommittees={committees}
       initialYear={initialYear}
+      totalCount={totalCount}
     />
   );
 }
