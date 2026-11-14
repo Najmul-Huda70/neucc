@@ -72,4 +72,3 @@ flowchart TD
    - Outgoing leaders receive an automated email notifying them that their committee term has officially concluded and thanking them for their service.
 2. **Crash-Resilient Background Dispatch**:
    - Email dispatch is wrapped in a detached promise `.catch()` to ensure email server hiccups never roll back or fail the database committee creation transaction.
-.
