@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { Card } from "@/components/ui";
 import {
   Code,
   Crown,
@@ -93,7 +95,7 @@ function getBenefits(studentsReached: string): Benefit[] {
 
 export default function WhySponsorUs({ studentsReached = "5,000+" }: WhySponsorUsProps) {
   const reduceMotion = useReducedMotion();
-  const benefits = getBenefits(studentsReached);
+  const benefits = useMemo(() => getBenefits(studentsReached), [studentsReached]);
   const initial = reduceMotion ? "visible" : "hidden";
 
   return (
@@ -125,13 +127,17 @@ export default function WhySponsorUs({ studentsReached = "5,000+" }: WhySponsorU
       >
         {benefits.map(({ icon: Icon, title, desc }) => (
           <motion.li key={title} variants={cardVariants}>
-            <article className="group h-full rounded-2xl border border-(--border-color) bg-(--card-bg) p-4 shadow-xs sm:p-5 lg:p-6 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-teal-500/50 hover:shadow-lg hover:shadow-teal-900/5">
+            <Card
+              padding="sm"
+              hoverEffect={false}
+              className="group h-full rounded-2xl border-(--border-color) bg-(--card-bg) p-4 shadow-xs sm:p-5 lg:p-6 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-teal-500/50 hover:shadow-lg hover:shadow-teal-900/5"
+            >
               <span className="flex size-11 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 transition-colors duration-300 group-hover:bg-teal-600 group-hover:text-white">
                 <Icon className="size-5" aria-hidden />
               </span>
               <h3 className="mt-5 text-base font-semibold text-(--text-primary)">{title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-(--text-secondary)">{desc}</p>
-            </article>
+            </Card>
           </motion.li>
         ))}
       </motion.ul>

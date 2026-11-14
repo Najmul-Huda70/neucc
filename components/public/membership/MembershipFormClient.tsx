@@ -77,34 +77,46 @@ export default function MembershipFormClient() {
     }
   }, [formData.email]);
 
-  // * Handle countdown timer for Step 2 OTP
+  // * Handle countdown timer for Step 2 OTP (CPU-efficient interval)
   useEffect(() => {
     if (step !== "otp" || !otpExpiresAt) return;
 
+    let interval: NodeJS.Timeout | null = null;
     const updateTimer = () => {
       const expTime = new Date(otpExpiresAt).getTime();
       const remainingSeconds = Math.max(0, Math.floor((expTime - Date.now()) / 1000));
       setOtpTimer(remainingSeconds);
+      if (remainingSeconds <= 0 && interval) {
+        clearInterval(interval);
+      }
     };
 
     updateTimer();
-    const interval = setInterval(updateTimer, 1000);
-    return () => clearInterval(interval);
+    interval = setInterval(updateTimer, 1000);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [step, otpExpiresAt]);
 
-  // * Handle countdown timer for Step 3 Registration window
+  // * Handle countdown timer for Step 3 Registration window (CPU-efficient interval)
   useEffect(() => {
     if (step !== "details" || !step3ExpiresAt) return;
 
+    let interval: NodeJS.Timeout | null = null;
     const updateTimer = () => {
       const expTime = new Date(step3ExpiresAt).getTime();
       const remainingSeconds = Math.max(0, Math.floor((expTime - Date.now()) / 1000));
       setStep3Timer(remainingSeconds);
+      if (remainingSeconds <= 0 && interval) {
+        clearInterval(interval);
+      }
     };
 
     updateTimer();
-    const interval = setInterval(updateTimer, 1000);
-    return () => clearInterval(interval);
+    interval = setInterval(updateTimer, 1000);
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [step, step3ExpiresAt]);
 
   // * Restore state from sessionStorage on hard page reload
@@ -200,23 +212,28 @@ export default function MembershipFormClient() {
     toast.error(errorMsg);
   };
 
+  // Instant pure state update for 0ms typing latency (INP optimization)
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => {
-      const updated = { ...prev, [name]: value };
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // Debounced sessionStorage persistence without blocking main thread on every keystroke
+  useEffect(() => {
+    const timeout = setTimeout(() => {
       const saved = sessionStorage.getItem("membership_reg_state");
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
           sessionStorage.setItem(
             "membership_reg_state",
-            JSON.stringify({ ...parsed, [name]: value })
+            JSON.stringify({ ...parsed, ...formData })
           );
         } catch {}
       }
-      return updated;
-    });
-  };
+    }, 300);
+    return () => clearTimeout(timeout);
+  }, [formData]);
 
   // * Step 1: Send Verification OTP to user email
   const handleSendOtp = async (e: React.FormEvent) => {

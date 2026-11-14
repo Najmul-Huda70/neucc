@@ -1,9 +1,7 @@
 import { Metadata } from "next";
 import { Lock } from "lucide-react";
-import { getSystemSettings } from "@/lib/services/system-settings";
+import { getCachedSystemSettings } from "@/lib/services/system-settings";
 import MembershipFormClient from "@/components/public/membership/MembershipFormClient";
-
-export const dynamic = "force-dynamic"; // Ensures real-time database state check
 
 export const metadata: Metadata = {
   title: "Membership Registration | NEU Computer Club",
@@ -11,8 +9,8 @@ export const metadata: Metadata = {
 };
 
 export default async function MembershipPage() {
-  // Fetch System Settings from DB
-  const settingsRes = await getSystemSettings();
+  // Fetch System Settings from optimized cache (instant < 1ms response)
+  const settingsRes = await getCachedSystemSettings();
   const isMembershipOpen = settingsRes.success && settingsRes.data?.isMembershipOpen;
 
   // Render "Registration Closed" state if false

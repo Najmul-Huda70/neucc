@@ -99,6 +99,8 @@ export {
 
 export { DataTablePagination } from "./data-table-pagination";
 export type { DataTablePaginationProps } from "./data-table-pagination";
+export { default as EventPagination } from "./EventPagination";
+export type { EventPaginationProps } from "./EventPagination";
 
 // 4. Feedback, Loaders & Empty States
 export {

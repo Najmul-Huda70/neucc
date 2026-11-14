@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
 import { EventStatus, EventType } from "@/generated/prisma/enums";
 
 // Shared Select Object for Public
@@ -104,6 +105,16 @@ export async function getPublicEvents(params: PublicEventsQuery = {}) {
     },
   };
 }
+
+// Cached Public Events for Home Page & Public Overview (15 Minutes Cache)
+export const getCachedPublicEvents = unstable_cache(
+  async () => getPublicEvents(),
+  ["public-events-overview-cache"],
+  {
+    revalidate: 900, // 15 minutes
+    tags: ["events", "public-events"],
+  }
+);
 
 // --- 2. Public Single Event Service ---
 export async function getPublicEventBySlug(slug: string) {
@@ -315,3 +326,28 @@ export async function getAllEventsForDashboard(params: DashboardEventsQuery = {}
     },
   };
 }
+
+/**
+ * Cached distinct published event types for public pages (e.g. Sponsors page).
+ * Revalidated every 30 minutes or on event revalidation.
+ */
+export const getCachedPublishedEventTypes = unstable_cache(
+  async () => {
+    try {
+      const distinctEvents = await prisma.events.findMany({
+        where: { status: { in: ["PUBLISHED"] } },
+        select: { type: true },
+        distinct: ["type"],
+      });
+      return distinctEvents.map((e) => e.type);
+    } catch (error) {
+      console.error("Error fetching published event types:", error);
+      return [];
+    }
+  },
+  ["published-event-types-cache"],
+  {
+    revalidate: 1800, // 30 minutes
+    tags: ["events"],
+  }
+);

@@ -70,6 +70,7 @@ export default function HeroSlider({ initialSlides }: Props) {
               alt={current.caption || "Hero image"}
               fill
               priority
+              quality={85}
               className="object-cover w-full h-full"
               sizes="100vw"
             />

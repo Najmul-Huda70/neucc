@@ -37,40 +37,33 @@ export const publicGallerySelect = {
 
 
 // Public Gallery Page Images
-
 export async function getPublicGalleryImages() {
-
   try {
-
     const images = await prisma.gallery.findMany({
-
       where: {
-
         isPublic: true,
-
         isHero: false,
-
       },
-
       orderBy: { createdAt: "desc" },
-
       select: publicGallerySelect,
-
     });
 
-
-
     return images;
-
   } catch (error) {
-
     console.error("Error fetching public gallery images:", error);
-
     return [];
-
   }
-
 }
+
+// Cached Public Gallery Images (15 Minutes Cache)
+export const getCachedPublicGalleryImages = unstable_cache(
+  async () => getPublicGalleryImages(),
+  ["public-gallery-images-cache"],
+  {
+    revalidate: 900, // 15 minutes
+    tags: ["gallery", "public-gallery"],
+  }
+);
 
 
 

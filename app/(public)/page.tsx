@@ -8,10 +8,10 @@ import GallerySection from "@/components/public/home/gallerySection";
 import StatsSection from "@/components/public/home/stats";
 import ExecutivesSection from "@/components/public/home/executivesSection";
 
-import { getHeroGalleryImages, getPublicGalleryImages } from "@/lib/services/gallery";
-import { getAllMessages } from "@/lib/services/messages";
-import { getPublicEvents } from "@/lib/services/events";
-import { getPublicSponsors } from "@/lib/services/sponsors";
+import { getHeroGalleryImages, getCachedPublicGalleryImages } from "@/lib/services/gallery";
+import { getCachedMessages } from "@/lib/services/messages";
+import { getCachedPublicEvents } from "@/lib/services/events";
+import { getCachedPublicSponsors } from "@/lib/services/sponsors";
 import { getCachedHomeStats } from "@/lib/services/stats";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -23,13 +23,11 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [
-    heroImages,
-    stats
-  ] = await Promise.all([
+  const [heroImages, stats] = await Promise.all([
     getHeroGalleryImages(),
     getCachedHomeStats(),
   ]);
+
   return (
     <>
       <HeroSlider initialSlides={heroImages} />
@@ -67,26 +65,21 @@ function SectionSkeleton({ heightClass = "h-96" }: { heightClass?: string }) {
 }
 
 async function AsyncLeadershipContent() {
-  const messages = await getAllMessages();
-  return (
-      <LeadershipMessages messages={messages} />
-  );
+  const messages = await getCachedMessages();
+  return <LeadershipMessages messages={messages} />;
 }
+
 async function AsyncRecentEvents() {
-  const events = await getPublicEvents();
-  return (
-      <RecentEvents events={events.items} />
-  );
+  const events = await getCachedPublicEvents();
+  return <RecentEvents events={events.items} />;
 }
+
 async function AsyncGallerySection() {
-  const galleryImages = await getPublicGalleryImages();
-  return (
-      <GallerySection images={galleryImages} />
-  );
+  const galleryImages = await getCachedPublicGalleryImages();
+  return <GallerySection images={galleryImages} />;
 }
+
 async function AsyncSponsorsSection() {
-  const sponsors = await getPublicSponsors();
-  return (
-      <SponsorsSection sponsors={sponsors} />
-  );
+  const sponsors = await getCachedPublicSponsors();
+  return <SponsorsSection sponsors={sponsors} />;
 }

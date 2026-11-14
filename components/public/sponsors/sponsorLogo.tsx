@@ -4,6 +4,22 @@ import { useState } from "react";
 import Image from "next/image";
 import { getInitials } from "./sponsors-hero.utils";
 
+const OPTIMIZABLE_HOSTS = new Set([
+  "images.unsplash.com",
+  "res.cloudinary.com",
+  "i.ibb.co",
+]);
+
+function canOptimize(url: string): boolean {
+  if (url.startsWith("/") || url.startsWith("data:")) return true;
+  try {
+    const parsed = new URL(url);
+    return OPTIMIZABLE_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 type SponsorLogoProps = {
   name: string;
   src: string | null;
@@ -51,7 +67,9 @@ export default function SponsorLogo({
       alt={`${name} logo`}
       width={width}
       height={height}
-      unoptimized
+      loading="lazy"
+      decoding="async"
+      unoptimized={!canOptimize(src)}
       onError={() => setFailed(true)}
       className={`object-contain ${className}`}
     />

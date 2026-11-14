@@ -29,12 +29,13 @@ interface GallerySectionProps {
 export default function GallerySection({ images }: GallerySectionProps) {
   if (!images || images.length === 0) return null;
 
-  // Split images into two rows
-  const half = Math.ceil(images.length / 2);
-  const row1 = images.slice(0, half);
-  const row2 = images.slice(half);
+  // Optimize memory and GPU by capping active marquee items to top 16 photos
+  const showcasePool = images.slice(0, 16);
+  const half = Math.ceil(showcasePool.length / 2);
+  const row1 = showcasePool.slice(0, half);
+  const row2 = showcasePool.slice(half);
 
-  // Seamless looping image duplication
+  // Seamless looping image duplication (minimal DOM nodes)
   const row1Images = [...row1, ...row1, ...row1];
   const row2Images = row2.length > 0 ? [...row2, ...row2, ...row2] : [];
 
