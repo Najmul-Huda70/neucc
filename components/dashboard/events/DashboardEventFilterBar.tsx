@@ -22,6 +22,7 @@ type Props = {
   initialType: string;
   typeCounts?: Record<string, number>;
   totalCount?: number;
+  onTypeChange?: (type: string) => void;
 };
 
 export default function DashboardEventFilterBar({
@@ -29,12 +30,18 @@ export default function DashboardEventFilterBar({
   initialType,
   typeCounts,
   totalCount,
+  onTypeChange,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
   function updateQuery(key: string, value: string) {
+    if (key === "type" && onTypeChange) {
+      onTypeChange(value);
+      return;
+    }
+
     const params = new URLSearchParams(searchParams.toString());
     if (value && value !== "ALL") {
       params.set(key, value);
