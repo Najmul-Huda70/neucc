@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { generateUniqueSlug } from "@/lib/slugify";
 import { EventStatus, EventType } from "@/generated/prisma/enums";
@@ -93,6 +94,13 @@ export async function PATCH(
       },
     });
 
+    try {
+      revalidateTag("events", "max");
+      revalidateTag("public-events", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
+
     return NextResponse.json({ success: true, data: event });
   } catch (error) {
     console.error("Update Event API Error:", error);
@@ -123,6 +131,13 @@ export async function DELETE(
     await prisma.events.delete({
       where: { eventId },
     });
+
+    try {
+      revalidateTag("events", "max");
+      revalidateTag("public-events", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
 
     return NextResponse.json({ success: true, message: "Event deleted successfully." });
   } catch (error) {

@@ -1,5 +1,6 @@
 // app/api/sponsors/route.ts
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { verifyRole } from "@/lib/auth";
 import { getAdminSponsors } from "@/lib/services/sponsors";
@@ -78,6 +79,12 @@ export async function POST(req: Request) {
         website: website || null,
       },
     });
+
+    try {
+      revalidateTag("sponsors", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
 
     return NextResponse.json(
       {

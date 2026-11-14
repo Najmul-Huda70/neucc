@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { verifyRole } from "@/lib/auth";
 
@@ -48,6 +49,15 @@ export async function PATCH(
       },
     });
 
+    try {
+      if (updated.isHero) {
+        revalidateTag("hero-gallery", "max");
+      }
+      revalidateTag("gallery", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
+
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
     console.error("Error updating gallery image:", error);
@@ -78,6 +88,13 @@ export async function DELETE(
     await prisma.gallery.delete({
       where: { galleryId },
     });
+
+    try {
+      revalidateTag("hero-gallery", "max");
+      revalidateTag("gallery", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
 
     return NextResponse.json({ success: true, message: "Image deleted successfully." });
   } catch (error) {

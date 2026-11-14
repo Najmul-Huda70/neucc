@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 
 export async function PATCH(
@@ -13,6 +14,12 @@ export async function PATCH(
       where: { noticeId: id },
       data: { isSignatoryApproved: true },
     });
+
+    try {
+      revalidateTag("notices", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
 
     return NextResponse.json({
       success: true,

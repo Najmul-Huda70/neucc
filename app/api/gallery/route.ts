@@ -85,8 +85,13 @@ export async function POST(req: Request) {
         },
       },
     });
-if (isHero) {
-      revalidateTag("hero-gallery","max");
+    try {
+      if (isHero) {
+        revalidateTag("hero-gallery", "max");
+      }
+      revalidateTag("gallery", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
     }
     return NextResponse.json({ success: true, data: newGalleryItem }, { status: 201 });
   } catch (error) {

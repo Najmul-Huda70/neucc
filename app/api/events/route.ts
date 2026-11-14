@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { generateUniqueSlug } from "@/lib/slugify";
 import { EventStatus, EventType } from "@/generated/prisma/enums";
@@ -98,6 +99,13 @@ export async function POST(req: Request) {
       },
       select: publicEventSelect,
     });
+
+    try {
+      revalidateTag("events", "max");
+      revalidateTag("public-events", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
 
     return NextResponse.json({ success: true, data: event }, { status: 201 });
   } catch (error) {

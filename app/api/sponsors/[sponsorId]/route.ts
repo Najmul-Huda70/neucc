@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { verifyRole } from "@/lib/auth";
 import { getSponsorDetailsById } from "@/lib/services/sponsors";
@@ -121,6 +122,12 @@ export async function PUT(
       },
     });
 
+    try {
+      revalidateTag("sponsors", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
+
     return NextResponse.json(
       {
         success: true,
@@ -194,6 +201,12 @@ export async function DELETE(
     await prisma.sponsor.delete({
       where: { sponsorId },
     });
+
+    try {
+      revalidateTag("sponsors", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
 
     return NextResponse.json(
       { success: true, message: "Company deleted successfully." },
