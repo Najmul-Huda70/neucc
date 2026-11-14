@@ -71,7 +71,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // If href is provided, render as Next.js Link
     if (href) {
       return (
-        <Link href={href} className={combinedClasses}>
+        <Link href={href} className={combinedClasses} {...(props as any)}>
           {children}
         </Link>
       );

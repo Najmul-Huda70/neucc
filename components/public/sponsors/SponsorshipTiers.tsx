@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { Card, Button } from "@/components/ui";
 import {
   ArrowRight,
   Award,
@@ -161,78 +162,82 @@ export default function SponsorshipTiers() {
               initial={initial}
               whileInView="visible"
               viewport={{ once: true, amount: 0.1 }}
-              className={`relative flex flex-col justify-between rounded-3xl border p-6 sm:p-7 bg-(--card-bg) transition-all duration-300 ${
-                isFeatured
-                  ? "border-(--btn-primary-bg) shadow-lg ring-2 ring-(--btn-primary-bg)/20"
-                  : "border-(--border-color) hover:border-(--btn-primary-bg) hover:bg-(--card-hover) shadow-2xs"
-              }`}
+              className="h-full"
             >
-              <div>
-                {/* Header Badges */}
-                <div className="flex items-center justify-between gap-2 mb-4 min-h-[24px]">
-                  {tier.badge ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-(--badge-bg) border border-(--badge-text)/20 px-2.5 py-0.5 text-[10px] font-bold text-(--badge-text) tracking-wider">
-                      <Sparkles size={11} />
-                      {tier.badge}
-                    </span>
-                  ) : (
-                    <div />
-                  )}
-
-                  {tier.slots && (
-                    <span className="rounded-full border border-(--border-color) bg-(--stat-card-bg) px-2.5 py-0.5 text-[10px] font-bold text-(--text-muted) tracking-wider">
-                      {tier.slots}
-                    </span>
-                  )}
-                </div>
-
-                {/* Icon, Title & Price */}
-                <div className="flex items-center gap-3.5">
-                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tier.iconClass} border border-(--border-color)`}>
-                    <Icon size={20} />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-bold text-(--text-primary)">{tier.name}</h3>
-                    <p className="text-xl sm:text-2xl font-extrabold text-(--text-primary) tracking-tight">
-                      {tier.price}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="my-4 border-t border-(--border-color)" />
-
-                {/* Features List */}
-                <ul className="space-y-2.5 text-xs">
-                  {tier.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
-                      <CheckCircle2
-                        size={15}
-                        className={`shrink-0 mt-0.5 ${
-                          isFeatured ? "text-(--btn-primary-bg)" : "text-(--text-muted)"
-                        }`}
-                      />
-                      <span className="text-xs leading-normal text-(--text-primary)">
-                        {feature}
+              <Card
+                padding="none"
+                hoverEffect={!isFeatured}
+                className={`relative h-full flex flex-col justify-between rounded-3xl p-6 sm:p-7 bg-(--card-bg) transition-all duration-300 ${
+                  isFeatured
+                    ? "border-(--btn-primary-bg) shadow-lg ring-2 ring-(--btn-primary-bg)/20"
+                    : "border-(--border-color) hover:border-(--btn-primary-bg) hover:bg-(--card-hover) shadow-2xs"
+                }`}
+              >
+                <div>
+                  {/* Header Badges */}
+                  <div className="flex items-center justify-between gap-2 mb-4 min-h-[24px]">
+                    {tier.badge ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-(--badge-bg) border border-(--badge-text)/20 px-2.5 py-0.5 text-[10px] font-bold text-(--badge-text) tracking-wider">
+                        <Sparkles size={11} />
+                        {tier.badge}
                       </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                    ) : (
+                      <div />
+                    )}
 
-              {/* Action CTA Button */}
-              <div className="pt-6 mt-6 border-t border-(--border-color)">
-                <a
-                  href="#contact-us"
-                  className={`w-full inline-flex items-center justify-center gap-2 rounded-xl py-2.5 px-4 text-xs font-semibold transition active:scale-95 ${
-                    isFeatured
-                      ? "bg-(--btn-primary-bg) hover:opacity-90 text-(--btn-primary-text) shadow-md"
-                      : "bg-(--stat-card-bg) hover:bg-(--btn-primary-bg) hover:text-(--btn-primary-text) text-(--text-primary) border border-(--btn-secondary-border)"
-                  }`}
-                >
-                  <span>Become a {tier.name}</span>
-                  <ArrowRight size={14} />
-                </a>
-              </div>
+                    {tier.slots && (
+                      <span className="rounded-full border border-(--border-color) bg-(--stat-card-bg) px-2.5 py-0.5 text-[10px] font-bold text-(--text-muted) tracking-wider">
+                        {tier.slots}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Icon, Title & Price */}
+                  <div className="flex items-center gap-3.5">
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tier.iconClass} border border-(--border-color)`}>
+                      <Icon size={20} />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-(--text-primary)">{tier.name}</h3>
+                      <p className="text-xl sm:text-2xl font-extrabold text-(--text-primary) tracking-tight">
+                        {tier.price}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="my-4 border-t border-(--border-color)" />
+
+                  {/* Features List */}
+                  <ul className="space-y-2.5 text-xs">
+                    {tier.features.map((feature, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5">
+                        <CheckCircle2
+                          size={15}
+                          className={`shrink-0 mt-0.5 ${
+                            isFeatured ? "text-(--btn-primary-bg)" : "text-(--text-muted)"
+                          }`}
+                        />
+                        <span className="text-xs leading-normal text-(--text-primary)">
+                          {feature}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Action CTA Button */}
+                <div className="pt-6 mt-6 border-t border-(--border-color)">
+                  <Button
+                    href="#contact-us"
+                    variant={isFeatured ? "primary" : "secondary"}
+                    size="sm"
+                    className="w-full rounded-xl py-2.5 text-xs font-semibold gap-2"
+                  >
+                    <span>Become a {tier.name}</span>
+                    <ArrowRight size={14} />
+                  </Button>
+                </div>
+              </Card>
             </motion.div>
           );
         })}

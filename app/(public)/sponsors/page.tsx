@@ -3,9 +3,12 @@ import ContactSponsorship from "@/components/public/sponsors/ContactSponsorship"
 import SponsorsHero from "@/components/public/sponsors/SponsorsHero";
 import SponsorshipTiers from "@/components/public/sponsors/SponsorshipTiers";
 import WhySponsorUs from "@/components/public/sponsors/Whypartnersection";
-import { prisma } from "@/lib/prisma";
 import { buildTieredSponsors } from "@/lib/sponsor-tier";
-import { getPublicSponsors } from "@/lib/services/sponsors";
+import { getCachedPublicSponsors } from "@/lib/services/sponsors";
+import { getCachedPublishedEventTypes } from "@/lib/services/events";
+
+// Revalidate page via ISR every 15 minutes
+export const revalidate = 900;
 
 // Dynamic SEO Metadata
 export const metadata: Metadata = {
@@ -39,20 +42,11 @@ export const metadata: Metadata = {
 };
 
 export default async function PublicSponsorsPage() {
-  // Unnecessary eventsHosted count query remove kore sudhu dorkari data rakha holo
-  const [distinctEvents, sponsorRows] = await Promise.all([
-    // Unique event types
-    prisma.events.findMany({
-      where: { status: { in: ["PUBLISHED"] } },
-      select: { type: true },
-      distinct: ["type"],
-    }),
-
-    // Fetching sponsors via public service helper
-    getPublicSponsors(),
+  const [eventTypes, sponsorRows] = await Promise.all([
+    getCachedPublishedEventTypes(),
+    getCachedPublicSponsors(),
   ]);
 
-  const eventTypes = distinctEvents.map((e) => e.type);
   const sponsors = buildTieredSponsors(sponsorRows);
 
   return (

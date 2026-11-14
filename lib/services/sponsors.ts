@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
 
 export const publicSponsorSelect = {
   sponsorId: true,
@@ -37,6 +38,16 @@ export async function getSponsors() {
 export async function getPublicSponsors() {
   return await getSponsors();
 }
+
+// Cached Public Sponsors (15 Minutes Cache)
+export const getCachedPublicSponsors = unstable_cache(
+  async () => getPublicSponsors(),
+  ["public-home-sponsors-cache"],
+  {
+    revalidate: 900, // 15 minutes
+    tags: ["sponsors"],
+  }
+);
 export async function getAdminSponsors() {
   return await getSponsors();
 }

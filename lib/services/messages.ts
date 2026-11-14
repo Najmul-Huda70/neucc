@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
 
 export async function getAllMessages() {
   try {
@@ -12,6 +13,16 @@ export async function getAllMessages() {
     return [];
   }
 }
+
+// Cached messages for Home Page (15 Minutes Cache)
+export const getCachedMessages = unstable_cache(
+  async () => getAllMessages(),
+  ["public-home-messages-cache"],
+  {
+    revalidate: 900, // 15 minutes
+    tags: ["messages"],
+  }
+);
 
 export async function getMessageById(messageId: string) {
   try {

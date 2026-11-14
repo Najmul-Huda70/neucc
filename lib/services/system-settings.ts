@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { verifyRole } from "@/lib/auth";
+import { unstable_cache, revalidateTag } from "next/cache";
 
 export async function getSystemSettings() {
   try {
@@ -20,6 +21,16 @@ export async function getSystemSettings() {
   }
 }
 
+// Cached System Settings (30 Minutes Cache with Tag Revalidation)
+export const getCachedSystemSettings = unstable_cache(
+  async () => getSystemSettings(),
+  ["system-settings-cache"],
+  {
+    revalidate: 1800, // 30 minutes
+    tags: ["system-settings"],
+  }
+);
+
 export async function updateSystemSettingsWithAuth(isMembershipOpen: boolean) {
   const auth = await verifyRole(["ADMIN"]);
   if (!auth.isAuthorized) {
@@ -37,6 +48,13 @@ export async function updateSystemSettingsWithAuth(isMembershipOpen: boolean) {
       : await prisma.systemSetting.create({
           data: { isMembershipOpen },
         });
+
+    // Invalidate cached system settings instantly
+    try {
+      revalidateTag("system-settings", "max");
+    } catch (e) {
+      console.warn("Failed to revalidate system-settings tag:", e);
+    }
 
     return { success: true, data: updatedSetting };
   } catch (error) {

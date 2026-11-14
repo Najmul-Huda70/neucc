@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { updateSystemSettingsWithAuth } from "@/lib/services/system-settings";
 
 export async function PATCH(req: Request) {
@@ -21,6 +22,10 @@ export async function PATCH(req: Request) {
         { status: result.status || 500 }
       );
     }
+
+    try {
+      revalidateTag("system-settings", "max");
+    } catch {}
 
     return NextResponse.json(
       {

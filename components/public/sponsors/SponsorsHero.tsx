@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { Handshake } from "lucide-react";
 import { formatEventTypes, uniqueSponsors, type HeroSponsor } from "./sponsors-hero.utils";
 import SponsorLogo from "./sponsorLogo";
+import { Button } from "@/components/ui";
 
 type SponsorsHeroProps = {
   eventTypes: string[];
@@ -56,7 +56,7 @@ export default function SponsorsHero({ eventTypes, sponsors }: SponsorsHeroProps
   const uniqueList = uniqueSponsors(sponsors);
 
   // Smooth scroll handler for anchor links
-  const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+  const handleScroll = (e: React.MouseEvent<HTMLElement>, id: string) => {
     e.preventDefault();
     const element = document.getElementById(id);
     if (element) {
@@ -105,22 +105,24 @@ export default function SponsorsHero({ eventTypes, sponsors }: SponsorsHeroProps
           className="mt-8 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center"
         >
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
-            <Link
+            <Button
               href="#become-sponsor"
               onClick={(e) => handleScroll(e, "become-sponsor")}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 cursor-pointer"
+              variant="primary"
+              className="w-full sm:w-auto rounded-xl px-6 py-3 text-sm font-medium"
             >
               <Handshake className="size-4" aria-hidden />
               Become a Sponsor
-            </Link>
+            </Button>
           </motion.div>
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}>
-            <Link
+            <Button
               href="/contact"
-              className="flex w-full items-center justify-center rounded-xl border border-slate-300 px-6 py-3 text-sm font-medium text-slate-800 transition-colors hover:border-teal-600 hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+              variant="outline"
+              className="w-full sm:w-auto rounded-xl px-6 py-3 text-sm font-medium"
             >
               Talk to Us
-            </Link>
+            </Button>
           </motion.div>
         </motion.div>
       </motion.div>
@@ -153,6 +155,8 @@ export default function SponsorsHero({ eventTypes, sponsors }: SponsorsHeroProps
                 <SponsorLogo
                   name={sponsor.name}
                   src={sponsor.logoUrl}
+                  width={28}
+                  height={28}
                   className="size-7 rounded-md"
                   fallbackClassName="size-7 rounded-md text-[11px]"
                 />

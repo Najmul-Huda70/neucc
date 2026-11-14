@@ -10,13 +10,14 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 type PageProps = {
-  searchParams: Promise<{ search?: string; type?: string }>;
+  searchParams: Promise<{ search?: string; type?: string; page?: string }>;
 };
 
 export default async function DashboardEventsPage({ searchParams }: PageProps) {
   const resolvedParams = await searchParams;
   const searchQuery = resolvedParams.search || "";
   const selectedType = resolvedParams.type || "ALL";
+  const initialPage = Number(resolvedParams.page) || 1;
 
   const { items: allEvents, typeCounts, total } = await getAllEventsForDashboard();
 
@@ -27,6 +28,7 @@ export default async function DashboardEventsPage({ searchParams }: PageProps) {
       totalCount={total}
       initialSearch={searchQuery}
       initialType={selectedType}
+      initialPage={initialPage}
     />
   );
 }
