@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPublicCommittees, getCommitteeYears } from "@/lib/services/committees";
+import { getCachedPublicCommittees, getCachedCommitteeYears } from "@/lib/services/committees";
 import CommitteePageContent, {
   CommitteePageSkeleton,
 } from "@/components/public/committees/CommitteePageContent";
@@ -98,7 +98,12 @@ async function AsyncCommitteeContent({
   initialYear: string;
 }) {
   const PAGE_SIZE = 10;
-  const allYears = await getCommitteeYears(committeeType);
+
+  // 1. Fetch cached years & first 10-year chunk in parallel (0 wait time on cache hit)
+  const [allYears, firstChunkCommittees] = await Promise.all([
+    getCachedCommitteeYears(committeeType),
+    getCachedPublicCommittees(committeeType, 1, PAGE_SIZE),
+  ]);
 
   // Determine active target year and which 10-year chunk (page) it belongs to
   const targetYear =
@@ -114,12 +119,11 @@ async function AsyncCommitteeContent({
     }
   }
 
-  // Fetch only this 10-year chunk from the database
-  const committees = await getPublicCommittees({
-    type: committeeType,
-    page,
-    limit: PAGE_SIZE,
-  });
+  // If on page 1, reuse firstChunkCommittees without any additional call
+  const committees =
+    page === 1
+      ? firstChunkCommittees
+      : await getCachedPublicCommittees(committeeType, page, PAGE_SIZE);
 
   return (
     <CommitteePageContent
