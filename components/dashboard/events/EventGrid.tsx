@@ -45,10 +45,22 @@ export default function EventGrid({ events, isDashboard = true }: EventGridProps
   const columns = useResponsiveColumns();
   const parentRef = useRef<HTMLDivElement>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [scrollMargin, setScrollMargin] = useState(0);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    const updateOffset = () => {
+      if (parentRef.current) {
+        setScrollMargin(parentRef.current.offsetTop);
+      }
+    };
+    updateOffset();
+    window.addEventListener("resize", updateOffset);
+    return () => window.removeEventListener("resize", updateOffset);
+  }, [isMounted]);
 
   const rowCount = Math.ceil((events?.length || 0) / columns);
 
@@ -56,7 +68,7 @@ export default function EventGrid({ events, isDashboard = true }: EventGridProps
     count: rowCount,
     estimateSize: () => 480,
     overscan: 2,
-    scrollMargin: parentRef.current?.offsetTop ?? 0,
+    scrollMargin,
   });
 
   if (!events || events.length === 0) {
