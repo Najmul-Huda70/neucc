@@ -20,6 +20,7 @@ type Props = {
   initialType: string;
   typeCounts?: Record<string, number>;
   totalCount?: number;
+  onTypeChange?: (type: string) => void;
 };
 
 export default function EventFilterBar({
@@ -27,12 +28,18 @@ export default function EventFilterBar({
   initialType,
   typeCounts,
   totalCount,
+  onTypeChange,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
   function updateQuery(key: string, value: string) {
+    if (key === "type" && onTypeChange) {
+      onTypeChange(value);
+      return;
+    }
+
     const params = new URLSearchParams(searchParams.toString());
     if (value && value !== "ALL") {
       params.set(key, value);
@@ -50,12 +57,7 @@ export default function EventFilterBar({
       {/* Header with Reusable Search Input */}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-black tracking-tight sm:text-3xl flex items-center gap-2">
-          Events{" "}
-          {isPending && (
-            <span className="text-xs font-normal text-(--text-muted) animate-pulse">
-              Loading...
-            </span>
-          )}
+          Events
         </h1>
 
         {/* Reusable Search Input Component */}
