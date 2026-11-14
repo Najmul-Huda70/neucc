@@ -9,7 +9,7 @@ import {
   YearPagination,
 } from "@/components/ui";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Users } from "lucide-react";
@@ -20,6 +20,7 @@ import { Post } from "@/lib/types";
 interface DashboardCommitteeContentProps {
   committeeType: "EXECUTIVE" | "ELECTION";
   initialCommittees: Awaited<ReturnType<typeof getPublicCommittees>>;
+  allYears?: string[];
   initialYear?: string;
   totalCount?: number;
 }
@@ -27,6 +28,7 @@ interface DashboardCommitteeContentProps {
 export default function DashboardCommitteeContent({
   committeeType,
   initialCommittees,
+  allYears = [],
   initialYear = "",
   totalCount,
 }: DashboardCommitteeContentProps) {
@@ -40,18 +42,43 @@ export default function DashboardCommitteeContent({
     (c) => String(c.type).toUpperCase() === committeeType
   );
 
-  // 2. Extract available years sorted descending
-  const availableYears = Array.from(
-    new Set(typeCommittees.map((c) => String(c.year)))
-  ).sort((a, b) => Number(b) - Number(a));
+  // 2. Extract available years sorted descending (from allYears or fallback)
+  const availableYears =
+    allYears && allYears.length > 0
+      ? allYears
+      : Array.from(new Set(typeCommittees.map((c) => String(c.year)))).sort(
+          (a, b) => Number(b) - Number(a)
+        );
 
-  // 3. Determine active year
-  const activeYear =
+  const defaultYear =
     availableYears.includes(currentYearParam) || availableYears.length === 0
       ? currentYearParam || availableYears[0] || ""
       : availableYears[0];
 
+  // Local state for instant active year switch & card-only skeleton loading
+  const [activeYear, setActiveYear] = useState<string>(defaultYear);
+  const [isChangingYear, setIsChangingYear] = useState(false);
+
+  // Sync state if URL query or availableYears changes (e.g. browser back/forward)
+  useEffect(() => {
+    const computed =
+      availableYears.includes(currentYearParam) || availableYears.length === 0
+        ? currentYearParam || availableYears[0] || ""
+        : availableYears[0];
+
+    if (computed && computed !== activeYear) {
+      setIsChangingYear(true);
+      setActiveYear(computed);
+      const timer = setTimeout(() => setIsChangingYear(false), 250);
+      return () => clearTimeout(timer);
+    }
+  }, [currentYearParam, availableYears]);
+
   const handleYearChange = (year: string) => {
+    if (year === activeYear) return;
+    setIsChangingYear(true);
+    setActiveYear(year);
+
     const params = new URLSearchParams(searchParams.toString());
     if (year) {
       params.set("year", year);
@@ -59,6 +86,10 @@ export default function DashboardCommitteeContent({
       params.delete("year");
     }
     router.push(`?${params.toString()}`, { scroll: false });
+
+    setTimeout(() => {
+      setIsChangingYear(false);
+    }, 250);
   };
 
   // 4. Find active committee
@@ -119,7 +150,9 @@ export default function DashboardCommitteeContent({
       />
 
       {/* 3. Committee Members Grid */}
-      {!currentCommittee || sortedPosts.length === 0 ? (
+      {isChangingYear ? (
+        <DashboardMemberCardsSkeleton />
+      ) : !currentCommittee || sortedPosts.length === 0 ? (
         <Empty className="my-8 py-16 border border-dashed border-(--border-color) rounded-3xl bg-(--card-bg)">
           <EmptyMedia variant="icon">
             <Users className="h-6 w-6 text-(--text-muted)" />
@@ -143,6 +176,27 @@ export default function DashboardCommitteeContent({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+export function DashboardMemberCardsSkeleton() {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pt-2 animate-pulse">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div
+          key={i}
+          className="flex flex-col w-full max-w-xs h-[360px] mx-auto rounded-lg border border-(--border-color) bg-(--card-bg) overflow-hidden"
+        >
+          <div className="flex-1 w-full bg-(--stat-card-bg)" />
+          <div className="shrink-0 p-4 flex flex-col items-center space-y-2 border-t border-(--border-color)/50">
+            <div className="h-4 w-28 rounded bg-(--border-color)/50" />
+            <div className="h-3 w-36 rounded bg-(--border-color)/40" />
+            <div className="my-1 h-px w-3/4 bg-(--border-color)" />
+            <div className="h-3 w-20 rounded bg-(--border-color)/30" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

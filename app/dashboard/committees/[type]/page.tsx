@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { getPublicCommittees } from "@/lib/services/committees";
+import {
+  getCachedCommitteeYears,
+  getCachedPublicCommittees,
+} from "@/lib/services/committees";
 import DashboardCommitteeContent, {
   DashboardCommitteeSkeleton,
 } from "@/components/dashboard/committee/DashboardCommitteeContent";
@@ -52,7 +54,7 @@ export default async function DashboardCommitteeTypePage({
   return (
     <div className="space-y-6">
       <Suspense
-        key={`${committeeType}-${selectedYear}`}
+        key={committeeType}
         fallback={<DashboardCommitteeSkeleton />}
       >
         <AsyncDashboardCommitteeContent
@@ -71,19 +73,41 @@ async function AsyncDashboardCommitteeContent({
   committeeType: "EXECUTIVE" | "ELECTION";
   initialYear: string;
 }) {
-  const [committees, totalCount] = await Promise.all([
-    getPublicCommittees(committeeType),
-    prisma.committee.count({
-      where: { type: committeeType },
-    }),
+  const PAGE_SIZE = 10;
+
+  // 1. Fetch cached years & first 10-year chunk in parallel (0 wait time on cache hit)
+  const [allYears, firstChunkCommittees] = await Promise.all([
+    getCachedCommitteeYears(committeeType),
+    getCachedPublicCommittees(committeeType, 1, PAGE_SIZE),
   ]);
+
+  // Determine active target year and which 10-year chunk (page) it belongs to
+  const targetYear =
+    initialYear && allYears.includes(initialYear)
+      ? initialYear
+      : allYears[0] || "";
+
+  let page = 1;
+  if (targetYear) {
+    const yearIndex = allYears.indexOf(targetYear);
+    if (yearIndex !== -1) {
+      page = Math.floor(yearIndex / PAGE_SIZE) + 1;
+    }
+  }
+
+  // If on page 1, reuse firstChunkCommittees without any additional call
+  const committees =
+    page === 1
+      ? firstChunkCommittees
+      : await getCachedPublicCommittees(committeeType, page, PAGE_SIZE);
 
   return (
     <DashboardCommitteeContent
       committeeType={committeeType}
+      allYears={allYears}
       initialCommittees={committees}
-      initialYear={initialYear}
-      totalCount={totalCount}
+      initialYear={targetYear}
+      totalCount={allYears.length}
     />
   );
 }

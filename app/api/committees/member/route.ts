@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { verifyRole } from "@/lib/auth";
 import { Role, Status } from "@/lib/types";
@@ -270,6 +271,12 @@ export async function POST(req: Request) {
       }
     });
 
+    try {
+      revalidateTag("committees", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
+
     return NextResponse.json({
       success: true,
       message: "Member assigned to committee post successfully",
@@ -353,6 +360,12 @@ export async function DELETE(req: Request) {
         });
       }
     });
+
+    try {
+      revalidateTag("committees", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
 
     return NextResponse.json({
       success: true,
