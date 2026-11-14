@@ -47,14 +47,15 @@ export default async function NoticeFormFetcher() {
   const committeeMembers =
     activeCommittee && "posts" in activeCommittee
       ? activeCommittee.posts
-          ?.filter((post) => post.status === "ACTIVE")
-          .flatMap((post) =>
-            post.user_posts.map((up) => ({
-              userId: up.user.userId,
-              name: up.user.name,
-              postTitle: post.postTitle,
-              signature: up.user.signature || null,
-            }))
+          ?.flatMap((post) =>
+            post.user_posts
+              .filter((up) => up.status === "ACTIVE")
+              .map((up) => ({
+                userId: up.user.userId,
+                name: up.user.name,
+                postTitle: post.postTitle,
+                signature: up.user.signature || null,
+              }))
           ) || []
       : [];
 

@@ -369,7 +369,6 @@ export async function getAdminChecks() {
       }),
       prisma.post.count({
         where: {
-          status: Status.ACTIVE,
           committee: { status: Status.ACTIVE },
           user_posts: { none: {} },
         },

@@ -68,7 +68,9 @@ export async function seedCommittee(tx: Prisma.TransactionClient) {
 
     // Create Posts for the Executive Committee
     const executivePostsMap = new Map<string, string>();
-    for (const postTitle of COMMITTEE_POSTS) {
+    for (let i = 0; i < COMMITTEE_POSTS.length; i++) {
+      const postTitle = COMMITTEE_POSTS[i];
+      const priority = i + 1;
       const existingPost = await tx.post.findFirst({
         where: { committeeId: executiveCommittee.committeeId, postTitle },
       });
@@ -76,13 +78,13 @@ export async function seedCommittee(tx: Prisma.TransactionClient) {
       const post = existingPost
         ? await tx.post.update({
             where: { postId: existingPost.postId },
-            data: { status: execStatus },
+            data: { priority },
           })
         : await tx.post.create({
             data: {
               postTitle,
               committeeId: executiveCommittee.committeeId,
-              status: execStatus,
+              priority,
             },
           });
 
@@ -107,7 +109,9 @@ export async function seedCommittee(tx: Prisma.TransactionClient) {
 
     // Create Posts for the Election Committee (All CLOSED)
     const electionPostsMap = new Map<string, string>();
-    for (const postTitle of ELECTION_COMMITTEE_POSTS) {
+    for (let i = 0; i < ELECTION_COMMITTEE_POSTS.length; i++) {
+      const postTitle = ELECTION_COMMITTEE_POSTS[i];
+      const priority = i + 1;
       const existingPost = await tx.post.findFirst({
         where: { committeeId: electionCommittee.committeeId, postTitle },
       });
@@ -115,13 +119,13 @@ export async function seedCommittee(tx: Prisma.TransactionClient) {
       const post = existingPost
         ? await tx.post.update({
             where: { postId: existingPost.postId },
-            data: { status: Status.CLOSED },
+            data: { priority },
           })
         : await tx.post.create({
             data: {
               postTitle,
               committeeId: electionCommittee.committeeId,
-              status: Status.CLOSED,
+              priority,
             },
           });
 
@@ -147,18 +151,6 @@ export async function seedCommittee(tx: Prisma.TransactionClient) {
       NOT: {
         type: CommitteeType.EXECUTIVE,
         year: 2026,
-      },
-    },
-    data: { status: Status.CLOSED },
-  });
-
-  await tx.post.updateMany({
-    where: {
-      committee: {
-        NOT: {
-          type: CommitteeType.EXECUTIVE,
-          year: 2026,
-        },
       },
     },
     data: { status: Status.CLOSED },

@@ -62,9 +62,14 @@ function getEventStatus(startDate?: string | Date | null, endDate?: string | Dat
 type EventCardProps = {
   event: EventCardData;
   isDashboard?: boolean; // 👈 ড্যাশবোর্ড থেকে কল করা হচ্ছে কিনা তা বোঝার জন্য
+  priority?: boolean;
 };
 
-export default function EventCard({ event, isDashboard = false }: EventCardProps) {
+export default function EventCard({
+  event,
+  isDashboard = false,
+  priority = false,
+}: EventCardProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async (e: React.MouseEvent) => {
@@ -104,8 +109,7 @@ export default function EventCard({ event, isDashboard = false }: EventCardProps
               src={event.cardBannerUrl} 
               alt={event.title} 
               fill 
-              unoptimized 
-              loading="eager"
+              priority={priority}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" 
               className="object-cover transition-transform duration-500 group-hover:scale-105" 
             />

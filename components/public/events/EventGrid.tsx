@@ -40,7 +40,7 @@ export default function EventGrid({ events }: EventGridProps) {
 
   return (
     <div className="space-y-12">
-      {groupedEvents.map((group) => (
+      {groupedEvents.map((group, groupIndex) => (
         <section key={group.value}>
           <h2 className="mb-4 text-sm font-semibold text-(--text-secondary)">
             {group.label} ({group.events.length})
@@ -60,7 +60,7 @@ export default function EventGrid({ events }: EventGridProps) {
                 }}
                 className="relative"
               >
-                <EventCard event={event} />
+                <EventCard event={event} priority={groupIndex === 0 && index < 2} />
 
                 {/* Dashboard Status Badge */}
                 {event.status && (

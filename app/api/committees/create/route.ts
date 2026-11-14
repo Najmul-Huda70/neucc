@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { sendCommitteeClosedNotification } from "@/lib/mailer";
 import { verifyRole } from "@/lib/auth";
@@ -124,8 +125,8 @@ export async function POST(req: Request) {
           });
         }
 
-        // Step F: Close previous posts
-        await tx.post.updateMany({
+        // Step F: Close previous user posts
+        await tx.userPost.updateMany({
           where: { committeeId: { in: activeCommitteeIds } },
           data: { status: Status.CLOSED },
         });
@@ -160,7 +161,7 @@ export async function POST(req: Request) {
         data: {
           postTitle: postTitle.trim(),
           committeeId: newCommittee.committeeId,
-          status: Status.ACTIVE,
+          priority: 1,
         },
       });
 
@@ -171,7 +172,6 @@ export async function POST(req: Request) {
           userId: promotedAdmin.userId,
           committeeId: newCommittee.committeeId,
           status: Status.ACTIVE,
-          priority: 1,
         },
       });
 
@@ -183,6 +183,16 @@ export async function POST(req: Request) {
       await sendCommitteeClosedNotification(emailsToNotify).catch((err) =>
         console.error("Failed to send committee transition emails:", err)
       );
+    }
+
+    // 6. Invalidate public committee cache
+    try {
+      revalidatePath("/committees/executive");
+      revalidatePath("/committees/election");
+      revalidatePath("/dashboard/committees/executive");
+      revalidatePath("/dashboard/committees/election");
+    } catch (cacheErr) {
+      console.warn("Failed to revalidate committee paths:", cacheErr);
     }
 
     return NextResponse.json(

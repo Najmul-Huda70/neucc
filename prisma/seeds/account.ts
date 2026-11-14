@@ -234,14 +234,12 @@ export async function seedAccounts(
           update: {
             postId,
             status: Status.CLOSED,
-            priority: candidate.priority,
           },
           create: {
             postId,
             userId: user.userId,
             committeeId: yearData.electionCommitteeId,
             status: Status.CLOSED,
-            priority: candidate.priority,
           },
         });
 
@@ -305,14 +303,12 @@ export async function seedAccounts(
           update: {
             postId,
             status: execPostStatus,
-            priority: candidate.priority,
           },
           create: {
             postId,
             userId: user.userId,
             committeeId: yearData.executiveCommitteeId,
             status: execPostStatus,
-            priority: candidate.priority,
           },
         });
 
@@ -389,13 +385,12 @@ export async function seedAccounts(
           committeeId,
         },
       },
-      update: { postId, status: Status.ACTIVE, priority: candidate.priority },
+      update: { postId, status: Status.ACTIVE },
       create: {
         postId,
         userId: user.userId,
         committeeId,
         status: Status.ACTIVE,
-        priority: candidate.priority,
       },
     });
   }
@@ -442,13 +437,12 @@ export async function seedAccounts(
             committeeId: electionCommitteeId,
           },
         },
-        update: { postId, status: Status.ACTIVE, priority: candidate.priority },
+        update: { postId, status: Status.ACTIVE },
         create: {
           postId,
           userId: user.userId,
           committeeId: electionCommitteeId,
           status: Status.ACTIVE,
-          priority: candidate.priority,
         },
       });
     }

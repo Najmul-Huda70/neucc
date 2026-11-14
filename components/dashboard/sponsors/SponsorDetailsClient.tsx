@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import {
   Search,
   Plus,
@@ -160,7 +161,13 @@ export default function SponsorDetailsClient({ initialSponsor }: { initialSponso
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-(--card-bg) border border-(--border-color) p-6 rounded-2xl shadow-xs">
         <div className="flex items-center gap-4">
           {sponsor.logoUrl ? (
-            <img src={sponsor.logoUrl} alt={sponsor.name} className="w-14 h-14 object-cover rounded-xl border border-(--border-color)" />
+            <Image
+              src={sponsor.logoUrl}
+              alt={sponsor.name}
+              width={56}
+              height={56}
+              className="w-14 h-14 object-cover rounded-xl border border-(--border-color)"
+            />
           ) : (
             <div className="w-14 h-14 rounded-xl bg-(--stat-card-bg) border border-(--border-color) flex items-center justify-center text-(--text-muted)">
               <Building2 size={24} />

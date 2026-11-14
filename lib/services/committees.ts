@@ -7,23 +7,21 @@ export const publicCommitteeSelect = {
   year: true,
   status: true,
   posts: {
-    orderBy: { createdAt: "asc" as const },
+    orderBy: { priority: "asc" as const },
     select: {
       postId: true,
       postTitle: true,
-      status: true,
+      priority: true,
       user_posts: {
-        orderBy: { priority: "asc" as const },
+        orderBy: { createdAt: "asc" as const },
         select: {
-          priority: true,
+          status: true,
           user: {
             select: {
               userId: true,
               name: true,
-              email: true,
               image: true,
               session: true,
-              signature: true,
             },
           },
         },
@@ -32,10 +30,57 @@ export const publicCommitteeSelect = {
   },
 };
 
-export async function getPublicCommittees() {
+export interface GetPublicCommitteesOptions {
+  type?: "EXECUTIVE" | "ELECTION";
+  page?: number;
+  limit?: number;
+}
+
+export async function getCommitteeYears(type?: "EXECUTIVE" | "ELECTION") {
   try {
     const committees = await prisma.committee.findMany({
-      orderBy: { createdAt: "desc" },
+      where: type ? { type } : undefined,
+      orderBy: { year: "desc" },
+      select: { year: true },
+    });
+
+    return Array.from(new Set(committees.map((c) => String(c.year)))).sort(
+      (a, b) => Number(b) - Number(a)
+    );
+  } catch (error) {
+    console.error("Error fetching committee years:", error);
+    return [];
+  }
+}
+
+export async function getPublicCommittees(
+  typeOrOptions?: "EXECUTIVE" | "ELECTION" | GetPublicCommitteesOptions,
+  pageArg?: number,
+  limitArg?: number
+) {
+  let type: "EXECUTIVE" | "ELECTION" | undefined;
+  let page: number | undefined;
+  let limit: number | undefined;
+
+  if (typeof typeOrOptions === "object" && typeOrOptions !== null) {
+    type = typeOrOptions.type;
+    page = typeOrOptions.page;
+    limit = typeOrOptions.limit;
+  } else {
+    type = typeOrOptions;
+    page = pageArg;
+    limit = limitArg;
+  }
+
+  const take = limit && limit > 0 ? limit : undefined;
+  const skip = page && page > 1 && take ? (page - 1) * take : undefined;
+
+  try {
+    const committees = await prisma.committee.findMany({
+      where: type ? { type } : undefined,
+      orderBy: { year: "desc" },
+      take,
+      skip,
       select: publicCommitteeSelect,
     });
 
@@ -55,7 +100,7 @@ export const activeCommitteeSelect = {
     select: {
       postId: true,
       postTitle: true,
-      status: true,
+      priority: true,
       user_posts: {
         select: {
           user: {

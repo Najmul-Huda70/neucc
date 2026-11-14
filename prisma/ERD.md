@@ -129,14 +129,13 @@ PARTNER PARTNER
   "posts" {
     String postId "🗝️"
     String postTitle 
-    Status status 
+    Int priority 
     DateTime createdAt 
     }
   
 
   "user_posts" {
     Status status 
-    Int priority 
     DateTime updatedAt 
     DateTime createdAt 
     }
@@ -242,7 +241,6 @@ PARTNER PARTNER
     "refresh_tokens" }o--|| "users" : "user"
     "committees" |o--|| "CommitteeType" : "enum:type"
     "committees" |o--|| "Status" : "enum:status"
-    "posts" |o--|| "Status" : "enum:status"
     "posts" }o--|| "committees" : "committee"
     "user_posts" }o--|| "posts" : "post"
     "user_posts" }o--|| "users" : "user"
