@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { verifyRole } from "@/lib/auth";
 
@@ -91,6 +93,18 @@ export async function getPublicNotices() {
     isPublic: true,
   });
 }
+
+/**
+ * Cached public notices (5 minutes revalidation).
+ */
+export const getCachedPublicNotices = unstable_cache(
+  async () => getPublicNotices(),
+  ["public-notices-cache"],
+  {
+    revalidate: 300, // 5 minutes
+    tags: ["notices", "public-notices"],
+  }
+);
 /**
  * 🛠 Single Notice Data Fetcher
  * Notice ID diye single notice details retrieve korar function
@@ -120,3 +134,17 @@ export async function getNoticeById(noticeId: string) {
     return { success: false, error: "Failed to fetch notice details." };
   }
 }
+
+/**
+ * Deduplicated and cached single notice details (1 hour revalidation).
+ */
+export const getCachedNoticeById = cache(async (noticeId: string) => {
+  return unstable_cache(
+    async () => getNoticeById(noticeId),
+    [`notice-by-id-${noticeId}`],
+    {
+      revalidate: 3600, // 1 hour
+      tags: ["notices", `notice-${noticeId}`],
+    }
+  )();
+});

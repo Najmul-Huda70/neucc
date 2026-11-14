@@ -11,7 +11,10 @@ import EventSponsorsSection from "@/components/public/events/EventSponsorsSectio
 import EventDescriptionSection from "@/components/public/events/EventDescriptionSection";
 import EventAtAGlance from "@/components/public/events/EventAtAGlance";
 import EventGallerySection from "@/components/public/events/EventGallerySection";
-import { getPublicEventBySlug } from "@/lib/services/events";
+import { getCachedPublicEventBySlug } from "@/lib/services/events";
+
+// Revalidate page via ISR every 15 minutes
+export const revalidate = 900;
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -20,7 +23,7 @@ type Props = {
 // Dynamic SEO Metadata Generation
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const event = await getPublicEventBySlug(slug);
+  const event = await getCachedPublicEventBySlug(slug);
 
   if (!event) {
     return { title: "Event Not Found | NEU Computer Club" };
@@ -69,8 +72,8 @@ function Section({ children, divider = true }: { children: ReactNode; divider?: 
 export default async function PublicEventDetailsPage({ params }: Props) {
   const { slug } = await params;
 
-  // Direct DB Fetch via Service Layer on Server Component
-  const event = await getPublicEventBySlug(slug);
+  // Deduplicated & cached event fetcher
+  const event = await getCachedPublicEventBySlug(slug);
 
   if (!event) {
     notFound(); // Triggers Next.js 404 page automatically

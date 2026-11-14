@@ -3,6 +3,9 @@ import { Lock } from "lucide-react";
 import { getCachedSystemSettings } from "@/lib/services/system-settings";
 import MembershipFormClient from "@/components/public/membership/MembershipFormClient";
 
+// Revalidate membership status every 60 seconds
+export const revalidate = 60;
+
 export const metadata: Metadata = {
   title: "Membership Registration | NEU Computer Club",
   description: "Apply for NEU Computer Club membership",

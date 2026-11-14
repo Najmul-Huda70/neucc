@@ -1,5 +1,8 @@
-import { getNoticeById } from "@/lib/services/notice";
+import { getCachedNoticeById } from "@/lib/services/notice";
 import NoticePdfViewer from "@/components/dashboard/notice/NoticePdfViewer";
+
+// Revalidate notice view every 1 hour
+export const revalidate = 3600;
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -8,8 +11,8 @@ interface PageProps {
 export default async function PublicNoticeViewPage({ params }: PageProps) {
   const { id } = await params;
   
-  // Directly fetch notice data on the server side
-  const res = await getNoticeById(id);
+  // Fetch deduplicated and cached notice
+  const res = await getCachedNoticeById(id);
   const notice = res.success ? res.data : null;
 
   if (!notice) {

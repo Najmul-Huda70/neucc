@@ -16,6 +16,9 @@ import { getCachedHomeStats } from "@/lib/services/stats";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+// Revalidate home page via ISR every 15 minutes
+export const revalidate = 900;
+
 export const metadata: Metadata = {
   title: "NEU Computer Club | Department of CSE",
   description:

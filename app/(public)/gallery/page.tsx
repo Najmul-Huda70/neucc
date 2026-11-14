@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import GalleryClient from "@/components/public/gallery/GalleryClient";
-import { getPublicGalleryImages } from "@/lib/services/gallery";
+import { getCachedPublicGalleryImages } from "@/lib/services/gallery";
+
+// Revalidate page via ISR every 15 minutes
+export const revalidate = 900;
 
 export const metadata: Metadata = {
   title: "Photo Gallery | NEU Computer Club",
@@ -29,7 +32,7 @@ export default async function PublicGalleryPage({ searchParams }: PageProps) {
   const searchQuery = resolvedParams.search || "";
   const initialPage = Number(resolvedParams.page) || 1;
 
-  const images = await getPublicGalleryImages();
+  const images = await getCachedPublicGalleryImages();
 
   return (
     <main className="mx-auto w-full max-w-7xl px-6 sm:px-8 space-y-8 pt-10 lg:pt-14">

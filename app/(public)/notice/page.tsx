@@ -3,7 +3,7 @@ import {
 } from "@/components/ui";
 import { Suspense } from "react";
 import { Metadata } from "next";
-import { getPublicNotices } from "@/lib/services/notice";
+import { getCachedPublicNotices } from "@/lib/services/notice";
 import PublicNoticeTableList from "@/components/dashboard/notice/PublicNoticeTableList";
 
 // SEO Metadata
@@ -13,7 +13,8 @@ export const metadata: Metadata = {
     "Browse official notices, press releases, and announcements from NEU Computer Club.",
 };
 
-export const revalidate = 0;
+// Revalidate notice list every 5 minutes
+export const revalidate = 300;
 
 export default async function PublicNoticePage() {
   return (
@@ -41,7 +42,7 @@ export default async function PublicNoticePage() {
 
 // Data Fetching Sub-Component
 async function PublicNoticeContent() {
-  const res = await getPublicNotices();
+  const res = await getCachedPublicNotices();
   const notices = res.success ? res.data || [] : [];
 
   return <PublicNoticeTableList notices={notices} />;

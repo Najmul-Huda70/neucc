@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
 import { EventStatus, EventType } from "@/generated/prisma/enums";
@@ -208,6 +209,22 @@ export async function getPublicEventBySlug(slug: string) {
     relatedEvents,
   };
 }
+
+/**
+ * Deduplicated and cached single public event fetcher (15 minutes cache).
+ * Uses React.cache() for per-request deduplication and unstable_cache for edge/server caching.
+ */
+export const getCachedPublicEventBySlug = cache(async (slug: string) => {
+  return unstable_cache(
+    async () => getPublicEventBySlug(slug),
+    [`public-event-slug-${slug}`],
+    {
+      revalidate: 900, // 15 minutes
+      tags: ["events", `event-${slug}`],
+    }
+  )();
+});
+
 // --- 3. Dashboard Single Event Service (All Statuses) ---
 export async function getDashboardEventBySlug(slug: string) {
   const event = await prisma.events.findUnique({
