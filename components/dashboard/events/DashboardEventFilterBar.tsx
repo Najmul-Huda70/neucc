@@ -27,12 +27,14 @@ type Props = {
   initialSearch: string;
   initialType: string;
   initialStatus: string;
+  totalCount?: number;
 };
 
 export default function DashboardEventFilterBar({
   initialSearch,
   initialType,
   initialStatus,
+  totalCount,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -53,7 +55,16 @@ export default function DashboardEventFilterBar({
 
   return (
     <PageHeader
-      title="Events"
+      title={
+        <span className="inline-flex items-center gap-2.5">
+          <span>Events</span>
+          {typeof totalCount === "number" && (
+            <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs sm:text-sm font-semibold rounded-full bg-(--stat-card-bg) text-(--text-secondary) border border-(--border-color) shadow-2xs">
+              {totalCount}
+            </span>
+          )}
+        </span>
+      }
       breadcrumbs={[
         { label: "Dashboard", href: "/dashboard" },
         { label: "Events" },

@@ -3,6 +3,7 @@ import {
 } from "@/components/ui";
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { prisma } from "@/lib/prisma";
 import { getAllEventsForDashboard } from "@/lib/services";
 import { DashboardEventFilterBar, EventGrid } from "@/components/dashboard/events";
 
@@ -23,6 +24,8 @@ export default async function DashboardEventsPage({ searchParams }: PageProps) {
   const selectedType = resolvedParams.type || "ALL";
   const selectedStatus = resolvedParams.status || "ALL";
 
+  const totalEvents = await prisma.events.count();
+
   return (
     <div className="space-y-8">
       {/* Header & Filter Bar */}
@@ -30,6 +33,7 @@ export default async function DashboardEventsPage({ searchParams }: PageProps) {
         initialSearch={searchQuery}
         initialType={selectedType}
         initialStatus={selectedStatus}
+        totalCount={totalEvents}
       />
 
       {/* Async Grid Container with Suspense Fallback */}

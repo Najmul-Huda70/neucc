@@ -1,6 +1,5 @@
 import React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui";
+import { YearPaginationSkeleton } from "@/components/ui";
 
 function MemberCardSkeleton() {
   return (
@@ -41,35 +40,8 @@ export function MemberCardsSkeleton() {
 export default function CommitteePageSkeleton() {
   return (
     <div className="space-y-8">
-      {/* 1. Year Pagination Bar Skeleton (Prev + 5 Year Pills + Next) */}
-      <div className="flex items-center justify-center gap-2 flex-wrap">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled
-          className="text-xs font-semibold px-3 py-1.5 opacity-60 pointer-events-none"
-        >
-          <ChevronLeft size={14} className="mr-0.5 inline" /> Prev
-        </Button>
-
-        <div className="flex items-center gap-1.5 flex-wrap justify-center">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-8 w-14 rounded-md bg-(--border-color)/40 animate-pulse min-w-[3.5rem]"
-            />
-          ))}
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          disabled
-          className="text-xs font-semibold px-3 py-1.5 opacity-60 pointer-events-none"
-        >
-          Next <ChevronRight size={14} className="ml-0.5 inline" />
-        </Button>
-      </div>
+      {/* 1. Year Pagination Bar Skeleton (Prev + Year Pills + Next) */}
+      <YearPaginationSkeleton />
 
       {/* 2. Responsive Member Cards Grid Skeleton (4 cols on lg, 3 on md, 2 on sm, 1 on xs) */}
       <MemberCardsSkeleton />

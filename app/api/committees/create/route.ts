@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { sendCommitteeClosedNotification } from "@/lib/mailer";
 import { verifyRole } from "@/lib/auth";
@@ -187,6 +187,7 @@ export async function POST(req: Request) {
 
     // 6. Invalidate public committee cache
     try {
+      revalidateTag("committees", "max");
       revalidatePath("/committees/executive");
       revalidatePath("/committees/election");
       revalidatePath("/dashboard/committees/executive");

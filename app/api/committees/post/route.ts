@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { verifyRole } from "@/lib/auth"; // আপনার verifyRole ফাংশনের Path
 import { Role } from "@/generated/prisma/browser";
@@ -95,6 +96,12 @@ export async function POST(req: Request) {
       },
     });
 
+    try {
+      revalidateTag("committees", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
+
     return NextResponse.json({ success: true, data: newPost });
   } catch (error) {
     console.error("POST Create Error:", error);
@@ -156,6 +163,12 @@ export async function DELETE(req: Request) {
     await prisma.post.delete({
       where: { postId },
     });
+
+    try {
+      revalidateTag("committees", "max");
+    } catch (e) {
+      console.warn("revalidateTag error:", e);
+    }
 
     return NextResponse.json({
       success: true,

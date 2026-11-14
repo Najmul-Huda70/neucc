@@ -12,7 +12,6 @@ import {
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Users } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
 import { getPublicCommittees } from "@/lib/services/committees";
 import { Post } from "@/lib/types";
 import { MemberCardsSkeleton } from "./CommitteePageSkeleton";
@@ -32,7 +31,6 @@ export default function CommitteePageContent({
 }: CommitteePageContentProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const shouldReduceMotion = useReducedMotion();
 
   const currentYearParam = searchParams.get("year") || initialYear;
 
@@ -133,21 +131,18 @@ export default function CommitteePageContent({
           </EmptyDescription>
         </Empty>
       ) : (
-        <motion.div
+        <div
           key={activeYear}
-          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
           className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 pt-4"
         >
           {sortedPosts.map((post, index) => (
             <MemberCard
               key={post.postId}
               post={post}
-              priority={index < 4}
+              priority={index < 2}
             />
           ))}
-        </motion.div>
+        </div>
       )}
     </div>
   );

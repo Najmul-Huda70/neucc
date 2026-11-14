@@ -1,5 +1,6 @@
 // lib/services/committees.ts
 import { prisma } from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
 
 export const publicCommitteeSelect = {
   committeeId: true,
@@ -90,6 +91,27 @@ export async function getPublicCommittees(
     return [];
   }
 }
+
+// ─── Edge Data Caching (1 Hour Cache on Vercel Data Cache) ───
+export const getCachedCommitteeYears = unstable_cache(
+  async (type?: "EXECUTIVE" | "ELECTION") => getCommitteeYears(type),
+  ["committee-years-cache"],
+  {
+    revalidate: 3600,
+    tags: ["committees"],
+  }
+);
+
+export const getCachedPublicCommittees = unstable_cache(
+  async (type?: "EXECUTIVE" | "ELECTION", page: number = 1, limit: number = 10) =>
+    getPublicCommittees({ type, page, limit }),
+  ["public-committees-cache"],
+  {
+    revalidate: 3600,
+    tags: ["committees"],
+  }
+);
+
 export const activeCommitteeSelect = {
   committeeId: true,
   type: true,

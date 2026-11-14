@@ -10,6 +10,7 @@ import { getNoticesForAdmin, getNoticesForSignatory } from "@/lib/services/notic
 import NoticeTableList from "@/components/dashboard/notice/NoticeTableList";
 import PageHeader from "@/components/dashboard/PageHeader";
 import { verifyRole } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
 // SEO Metadata
 export const metadata: Metadata = {
@@ -27,14 +28,18 @@ interface NoticePageProps {
 export default async function NoticePage({ searchParams }: NoticePageProps) {
   const resolvedSearchParams = await searchParams;
   const searchQuery = resolvedSearchParams.search || "";
+  const totalNotices = await prisma.notice.count();
 
   return (
     <div className="space-y-6">
       {/* Top Header with Breadcrumbs, SearchInput, and Create Notice Button */}
       <PageHeader
         title={
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex items-center gap-2.5">
             <span>Notice Management</span>
+            <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs sm:text-sm font-semibold rounded-full bg-(--stat-card-bg) text-(--text-secondary) border border-(--border-color) shadow-2xs">
+              {totalNotices}
+            </span>
           </span>
         }
         breadcrumbs={[
