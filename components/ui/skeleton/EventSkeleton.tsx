@@ -5,13 +5,9 @@ type EventSkeletonProps = {
 
 export default function EventSkeleton({ count = 6, isDashboard = false }: EventSkeletonProps) {
   return (
-    <div className="space-y-12 animate-pulse">
-      <section className="space-y-4">
-        {/* Category Header Skeleton */}
-        <div className="h-4 w-32 rounded-md bg-(--border-color)/40" />
-
-        {/* Cards Grid Skeleton */}
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="space-y-6 animate-pulse">
+      {/* Cards Grid Skeleton */}
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: count }).map((_, i) => (
             <div
               key={i}
@@ -68,7 +64,6 @@ export default function EventSkeleton({ count = 6, isDashboard = false }: EventS
             </div>
           ))}
         </div>
-      </section>
     </div>
   );
 }

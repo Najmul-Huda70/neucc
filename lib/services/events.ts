@@ -57,33 +57,50 @@ export type PublicEventsQuery = {
 
 // --- 1. Public Events Service ---
 export async function getPublicEvents(params: PublicEventsQuery = {}) {
-  const page = Math.max(params.page || 1, 1);
-  const pageSize = Math.min(Math.max(params.pageSize || 20, 1), 100);
+  const allPublishedEvents = await prisma.events.findMany({
+    where: {
+      status: EventStatus.PUBLISHED,
+      ...(params.committeeId ? { committeeId: params.committeeId } : {}),
+    },
+    orderBy: { createdAt: "desc" },
+    select: publicEventSelect,
+  });
 
-  const where = {
-    status: EventStatus.PUBLISHED,
-    ...(params.type ? { type: params.type } : {}),
-    ...(params.committeeId ? { committeeId: params.committeeId } : {}),
+  const typeCounts: Record<string, number> = {
+    ALL: allPublishedEvents.length,
+    WORKSHOP: 0,
+    SEMINAR: 0,
+    CONFERENCE: 0,
+    CONTEST: 0,
+    OTHER: 0,
   };
 
-  const [events, total] = await Promise.all([
-    prisma.events.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      select: publicEventSelect,
-    }),
-    prisma.events.count({ where }),
-  ]);
+  for (const e of allPublishedEvents) {
+    if (e.type === "WORKSHOP") typeCounts.WORKSHOP++;
+    else if (e.type === "SEMINAR") typeCounts.SEMINAR++;
+    else if (e.type === "CONFERENCE") typeCounts.CONFERENCE++;
+    else if (e.type === "CONTEST") typeCounts.CONTEST++;
+    else if (e.type === "OTHER" || e.type === "ELECTION") typeCounts.OTHER++;
+  }
+
+  let items = allPublishedEvents;
+  if (params.type) {
+    if (params.type === "OTHER" || (params.type as string) === "OTHERS") {
+      items = items.filter((e) => e.type === "OTHER" || e.type === "ELECTION");
+    } else {
+      items = items.filter((e) => e.type === params.type);
+    }
+  }
 
   return {
-    items: events,
+    items,
+    typeCounts,
+    total: allPublishedEvents.length,
     pagination: {
-      page,
-      pageSize,
-      total,
-      totalPages: Math.ceil(total / pageSize),
+      page: 1,
+      pageSize: items.length,
+      total: allPublishedEvents.length,
+      totalPages: 1,
     },
   };
 }
@@ -244,53 +261,57 @@ export async function getDashboardEventBySlug(slug: string) {
 
   return event;
 }
-// --- Dashboard Management Service with Server-Side Type Filtering ---
+// --- Dashboard Management Service with Server-Side Type Filtering & Counts ---
 export async function getAllEventsForDashboard(params: DashboardEventsQuery = {}) {
-  const page = Math.max(params.page || 1, 1);
-  const pageSize = Math.min(Math.max(params.pageSize || 100, 1), 100);
+  const allDashboardEvents = await prisma.events.findMany({
+    orderBy: { createdAt: "desc" },
+    select: dashboardEventSelect,
+  });
 
-  // Type Filter Handling (OTHER সিলেক্ট করলে ডাটাবেজ থেকে OTHER এবং ELECTION উভয়ই আসবে)
-  let typeFilter: any = undefined;
+  const typeCounts: Record<string, number> = {
+    ALL: allDashboardEvents.length,
+    WORKSHOP: 0,
+    SEMINAR: 0,
+    CONFERENCE: 0,
+    CONTEST: 0,
+    OTHER: 0,
+  };
 
+  for (const e of allDashboardEvents) {
+    if (e.type === "WORKSHOP") typeCounts.WORKSHOP++;
+    else if (e.type === "SEMINAR") typeCounts.SEMINAR++;
+    else if (e.type === "CONFERENCE") typeCounts.CONFERENCE++;
+    else if (e.type === "CONTEST") typeCounts.CONTEST++;
+    else if (e.type === "OTHER" || e.type === "ELECTION") typeCounts.OTHER++;
+  }
+
+  let items = allDashboardEvents;
   if (params.type && params.type !== "ALL") {
     if (params.type === "OTHER" || params.type === "OTHERS") {
-      typeFilter = { in: [EventType.OTHER, EventType.ELECTION] };
+      items = items.filter((e) => e.type === "OTHER" || e.type === "ELECTION");
     } else {
-      typeFilter = params.type as EventType;
+      items = items.filter((e) => e.type === params.type);
     }
   }
 
-  const where = {
-    ...(params.status ? { status: params.status } : {}),
-    ...(typeFilter ? { type: typeFilter } : {}),
-    ...(params.search
-      ? {
-          OR: [
-            { title: { contains: params.search, mode: "insensitive" as const } },
-            { shortDescription: { contains: params.search, mode: "insensitive" as const } },
-          ],
-        }
-      : {}),
-  };
-
-  const [events, total] = await Promise.all([
-    prisma.events.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      select: dashboardEventSelect,
-    }),
-    prisma.events.count({ where }),
-  ]);
+  if (params.search) {
+    const q = params.search.toLowerCase().trim();
+    items = items.filter(
+      (e) =>
+        e.title.toLowerCase().includes(q) ||
+        (e.shortDescription && e.shortDescription.toLowerCase().includes(q))
+    );
+  }
 
   return {
-    items: events,
+    items,
+    typeCounts,
+    total: allDashboardEvents.length,
     pagination: {
-      page,
-      pageSize,
-      total,
-      totalPages: Math.ceil(total / pageSize),
+      page: 1,
+      pageSize: items.length,
+      total: allDashboardEvents.length,
+      totalPages: 1,
     },
   };
 }

@@ -1,78 +1,135 @@
 "use client";
-import {
-  EventCard,
-  EventCardData,
-} from "@/components/ui";
 
-import { motion } from "framer-motion";
-
-const eventGroups = [
-  { value: "WORKSHOP", label: "Workshop", types: ["WORKSHOP"] },
-  { value: "SEMINAR", label: "Seminar", types: ["SEMINAR"] },
-  { value: "CONFERENCE", label: "Conference", types: ["CONFERENCE"] },
-  { value: "CONTEST", label: "Contest", types: ["CONTEST"] },
-  { value: "OTHER", label: "Others", types: ["ELECTION", "OTHER"] },
-];
+import { useRef, useState, useEffect } from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { EventCard, EventCardData } from "@/components/ui";
 
 type EventGridProps = {
   events: (EventCardData & { status?: string })[];
-  selectedType?: string;
+  isDashboard?: boolean;
 };
 
-export default function EventGrid({ events }: EventGridProps) {
+function useResponsiveColumns() {
+  const [columns, setColumns] = useState(3);
+
+  useEffect(() => {
+    const updateColumns = () => {
+      const width = window.innerWidth;
+      if (width < 640) {
+        setColumns(1);
+      } else if (width < 1024) {
+        setColumns(2);
+      } else {
+        setColumns(3);
+      }
+    };
+
+    updateColumns();
+    window.addEventListener("resize", updateColumns);
+    return () => window.removeEventListener("resize", updateColumns);
+  }, []);
+
+  return columns;
+}
+
+export default function EventGrid({ events, isDashboard = false }: EventGridProps) {
+  const columns = useResponsiveColumns();
+  const parentRef = useRef<HTMLDivElement>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const rowCount = Math.ceil((events?.length || 0) / columns);
+
+  const virtualizer = useWindowVirtualizer({
+    count: rowCount,
+    estimateSize: () => 480,
+    overscan: 2,
+    scrollMargin: parentRef.current?.offsetTop ?? 0,
+  });
+
   if (!events || events.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-(--border-color) bg-(--card-bg) px-6 py-20 text-center">
-        <h2 className="font-bold">No events found</h2>
+        <h2 className="text-lg font-bold text-(--text-primary)">No events found</h2>
         <p className="mt-2 text-sm text-(--text-muted)">
-          Try a different search or filter query.
+          Try a different search query or select another category.
         </p>
       </div>
     );
   }
 
-  const groupedEvents = eventGroups
-    .map((group) => ({
-      ...group,
-      events: events.filter((e) => group.types.includes(e.type)),
-    }))
-    .filter((group) => group.events.length > 0);
+  // Initial SSR render for instant FCP/LCP & search engine indexing
+  if (!isMounted) {
+    return (
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {events.slice(0, 9).map((event, index) => (
+          <div key={event.eventId} className="relative">
+            <EventCard
+              event={event}
+              isDashboard={isDashboard}
+              priority={index < 2}
+            />
+            {isDashboard && event.status && (
+              <span className="pointer-events-none absolute right-4 top-4 z-10 rounded-full bg-(--card-bg)/90 backdrop-blur-xs px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider shadow-sm border border-(--border-color)">
+                {event.status}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  const virtualRows = virtualizer.getVirtualItems();
 
   return (
-    <div className="space-y-12">
-      {groupedEvents.map((group, groupIndex) => (
-        <section key={group.value}>
-          <h2 className="mb-4 text-sm font-semibold text-(--text-secondary)">
-            {group.label} ({group.events.length})
-          </h2>
+    <div
+      ref={parentRef}
+      className="relative w-full"
+      style={{
+        minHeight: `${virtualizer.getTotalSize()}px`,
+      }}
+    >
+      {virtualRows.map((virtualRow) => {
+        const startIndex = virtualRow.index * columns;
+        const rowEvents = events.slice(startIndex, startIndex + columns);
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {group.events.map((event, index) => (
-              <motion.div
-                key={event.eventId}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.05, margin: "0px 0px -50px 0px" }}
-                transition={{
-                  duration: 0.35,
-                  ease: [0.21, 0.47, 0.32, 0.98],
-                  delay: (index % 3) * 0.05,
-                }}
-                className="relative"
-              >
-                <EventCard event={event} priority={groupIndex === 0 && index < 2} />
-
-                {/* Dashboard Status Badge */}
-                {event.status && (
-                  <span className="pointer-events-none absolute right-4 top-4 z-10 rounded-full bg-(--card-bg)/90 backdrop-blur-xs px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider shadow-sm border border-(--border-color)">
-                    {event.status}
-                  </span>
-                )}
-              </motion.div>
-            ))}
+        return (
+          <div
+            key={virtualRow.key}
+            data-index={virtualRow.index}
+            ref={virtualizer.measureElement}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
+            }}
+            className="pb-6"
+          >
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {rowEvents.map((event, idx) => (
+                <div key={event.eventId} className="relative">
+                  <EventCard
+                    event={event}
+                    isDashboard={isDashboard}
+                    priority={virtualRow.index === 0 && idx < 2}
+                  />
+                  {isDashboard && event.status && (
+                    <span className="pointer-events-none absolute right-4 top-4 z-10 rounded-full bg-(--card-bg)/90 backdrop-blur-xs px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider shadow-sm border border-(--border-color)">
+                      {event.status}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-        </section>
-      ))}
+        );
+      })}
     </div>
   );
 }

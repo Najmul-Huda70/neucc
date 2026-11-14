@@ -15,19 +15,19 @@ const eventGroups = [
   { value: "OTHER", label: "Others" },
 ];
 
-const statusOptions = [
-  { value: "ALL", label: "All Time" },
-  { value: "UPCOMING", label: "Upcoming" },
-  { value: "PAST", label: "Past" },
-];
-
 type Props = {
   initialSearch: string;
   initialType: string;
-  initialStatus: string;
+  typeCounts?: Record<string, number>;
+  totalCount?: number;
 };
 
-export default function EventFilterBar({ initialSearch, initialType, initialStatus }: Props) {
+export default function EventFilterBar({
+  initialSearch,
+  initialType,
+  typeCounts,
+  totalCount,
+}: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
@@ -50,7 +50,12 @@ export default function EventFilterBar({ initialSearch, initialType, initialStat
       {/* Header with Reusable Search Input */}
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-black tracking-tight sm:text-3xl flex items-center gap-2">
-          Events {isPending && <span className="text-xs font-normal text-(--text-muted) animate-pulse">Loading...</span>}
+          Events{" "}
+          {isPending && (
+            <span className="text-xs font-normal text-(--text-muted) animate-pulse">
+              Loading...
+            </span>
+          )}
         </h1>
 
         {/* Reusable Search Input Component */}
@@ -61,57 +66,59 @@ export default function EventFilterBar({ initialSearch, initialType, initialStat
         />
       </div>
 
-      {/* Filter Buttons Section */}
+      {/* Filter Buttons Section: Category Counts on Left, All Events: Count on Right */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        {/* Type Filter */}
+        {/* Type Filter with live count badges */}
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
             size="sm"
             onClick={() => updateQuery("type", "ALL")}
-            className={
+            className={`inline-flex items-center gap-1.5 ${
               initialType === "ALL"
                 ? "bg-(--btn-primary-bg) text-(--btn-primary-text)"
                 : "bg-(--card-bg) text-(--text-primary) border border-(--border-color) hover:bg-(--card-hover) hover:border-(--btn-primary-bg)"
-            }
+            }`}
           >
-            All Types
+            <span>All Events</span>
+            {typeCounts && typeof typeCounts.ALL === "number" && (
+              <span className="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-(--stat-card-bg) text-(--text-secondary) border border-(--border-color)/60">
+                {typeCounts.ALL}
+              </span>
+            )}
           </Button>
 
-          {eventGroups.map((group) => (
-            <Button
-              key={group.value}
-              type="button"
-              size="sm"
-              onClick={() => updateQuery("type", group.value)}
-              className={`capitalize ${
-                initialType === group.value
-                  ? "bg-(--btn-primary-bg) text-(--btn-primary-text)"
-                  : "bg-(--card-bg) text-(--text-primary) border border-(--border-color) hover:bg-(--card-hover) hover:border-(--btn-primary-bg)"
-              }`}
-            >
-              {group.label}
-            </Button>
-          ))}
+          {eventGroups.map((group) => {
+            const count = typeCounts?.[group.value];
+            return (
+              <Button
+                key={group.value}
+                type="button"
+                size="sm"
+                onClick={() => updateQuery("type", group.value)}
+                className={`capitalize inline-flex items-center gap-1.5 ${
+                  initialType === group.value
+                    ? "bg-(--btn-primary-bg) text-(--btn-primary-text)"
+                    : "bg-(--card-bg) text-(--text-primary) border border-(--border-color) hover:bg-(--card-hover) hover:border-(--btn-primary-bg)"
+                }`}
+              >
+                <span>{group.label}</span>
+                {typeof count === "number" && (
+                  <span className="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-(--stat-card-bg) text-(--text-secondary) border border-(--border-color)/60">
+                    {count}
+                  </span>
+                )}
+              </Button>
+            );
+          })}
         </div>
 
-        {/* Status Filter (All/Upcoming/Past) */}
-        <div className="flex flex-wrap gap-2 sm:justify-end">
-          {statusOptions.map((status) => (
-            <Button
-              key={status.value}
-              type="button"
-              size="sm"
-              onClick={() => updateQuery("status", status.value)}
-              className={
-                initialStatus === status.value
-                  ? "bg-(--btn-primary-bg) text-(--btn-primary-text)"
-                  : "bg-(--card-bg) text-(--text-primary) border border-(--border-color) hover:bg-(--card-hover) hover:border-(--btn-primary-bg)"
-              }
-            >
-              {status.label}
-            </Button>
-          ))}
+        {/* Right side: All Events: Total Count Digit */}
+        <div className="flex items-center gap-2 sm:justify-end text-sm font-semibold text-(--text-muted)">
+          <span>All Events:</span>
+          <span className="inline-flex items-center justify-center px-2.5 py-0.5 text-xs sm:text-sm font-bold rounded-full bg-(--stat-card-bg) text-(--text-primary) border border-(--border-color) shadow-2xs">
+            {totalCount ?? typeCounts?.ALL ?? 0}
+          </span>
         </div>
       </div>
     </div>
