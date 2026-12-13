@@ -1,6 +1,4 @@
-# NEUCC
-
-## Computer Club, Netrokona University, Bangladesh
+# NEUCC — Club Management Platform
 
 NEUCC is the official website and management platform for the Computer Club of Netrokona University, Bangladesh. It provides a public website for students and visitors and a role-based dashboard for managing club activities.
 
